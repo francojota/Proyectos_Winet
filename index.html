@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WINET - Sistema de Seguimiento de Liquidaciones Verticales 2026</title>
+
+  <!-- FontAwesome & Offline Fonts -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Estilos Corporativos WINET 2026 • Obsidian & Light Executive Theme -->
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('winet_liquidaciones_theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        } else {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Librerías Offline (SheetJS y Chart.js) -->
+  <script src="lib/xlsx.full.min.js"></script>
+  <script src="lib/chart.min.js"></script>
+</head>
+<body>
+
+  <!-- ==================== HEADER CORPORATIVO WINET ==================== -->
+  <header class="winet-header">
+    <div class="winet-header-inner">
+      <div class="winet-brand-block">
+        <div class="winet-brand-icon-wrap">
+          <img src="assets/winet_simbolo.png" alt="WINET" style="height:24px;width:24px;object-fit:contain;" onerror="this.style.display='none'">
+        </div>
+        <img id="winetBrandLogo" src="assets/winet_logo_blanco.png" alt="WINET Telecom" class="winet-brand-logo" onerror="this.src='assets/winet_logo_completo.png'">
+        <div class="winet-brand-title">
+          <span class="brand-name">WINET TELECOM</span>
+          <span class="brand-sub">Plataforma de Liquidaciones FTTH 2026</span>
+        </div>
+      </div>
+
+      <div class="winet-header-actions">
+        <button class="btn btn-glow-cta btn-sm sync-sp-btn" onclick="LiquidacionesApp.sincronizarConSharePoint()">
+          <i class="fa fa-plus"></i> Sincronizar SharePoint
+        </button>
+        <a href="https://winetpe.sharepoint.com/sites/ContruccionyPlanificaciondeProyectosVerticales/Documentos%20compartidos/Forms/AllItems.aspx?id=%2Fsites%2FContruccionyPlanificaciondeProyectosVerticales%2FDocumentos%20compartidos%2FLIQUIDACION%20VERTICAL%2FLIQUIDACIONES%202026%2FSEGUIMIENTO%20DE%20LIQUIDACIONES%20POR%20CONTRATA&viewid=57056464%2Dd75f%2D4989%2D994d%2Dcf448e2e963b" target="_blank" rel="noopener noreferrer" class="btn btn-outline-white btn-sm" title="Abrir biblioteca oficial SharePoint">
+          <i class="fa fa-external-link-alt"></i> SharePoint
+        </a>
+        <button class="btn btn-outline-white btn-sm" onclick="LiquidacionesApp.vincularCarpetaSharePoint()" title="Conectar carpeta sincronizada localmente">
+          <i class="fa fa-plug"></i> Carpeta en Línea
+        </button>
+        <button class="btn btn-accent btn-sm" onclick="LiquidacionesApp.exportContrataExcel()" title="Exportar base actual a Excel">
+          <i class="fa fa-file-excel"></i> Exportar
+        </button>
+
+        <!-- BOTÓN DE CONFIGURACIÓN (FONDO NEGRO / FONDO BLANCO) -->
+        <div class="settings-menu-wrap" id="settingsMenuWrap">
+          <button type="button" class="btn-settings-gear" id="btnSettingsMenu" onclick="LiquidacionesApp.toggleSettingsMenu(event)" title="Configuración de vista y tema">
+            <i class="fa fa-cog"></i>
+            <span>Configuración</span>
+          </button>
+          <div class="settings-popover" id="settingsPopover" role="menu" aria-label="Configuración de apariencia">
+            <div class="settings-popover-header">
+              <span class="settings-popover-title"><i class="fa fa-sliders-h"></i> Configuración</span>
+              <span style="font-size:0.65rem;color:var(--winet-text-muted);">WINET 2026</span>
+            </div>
+            <span class="settings-section-label">Estilo de Fondo</span>
+            <div class="theme-options-grid">
+              <button type="button" class="theme-option-card active" id="themeOptDark" data-theme-opt="dark" onclick="LiquidacionesApp.setTheme('dark')">
+                <div class="theme-swatch-preview swatch-dark">
+                  <div class="swatch-bar-top" style="background:rgba(74,222,128,0.65);"></div>
+                  <div class="swatch-bars-row">
+                    <div class="swatch-mini-bar" style="height:55%;background:#005B0F;"></div>
+                    <div class="swatch-mini-bar" style="height:85%;background:#22c55e;"></div>
+                    <div class="swatch-mini-bar" style="height:68%;background:#d4a853;"></div>
+                    <div class="swatch-mini-bar" style="height:95%;background:#4ade80;"></div>
+                  </div>
+                </div>
+                <div class="theme-option-label">
+                  <span><i class="fa fa-moon" style="margin-right:4px;"></i>Fondo Negro</span>
+                  <span class="theme-check-dot"><i class="fa fa-check"></i></span>
+                </div>
+              </button>
+
+              <button type="button" class="theme-option-card" id="themeOptLight" data-theme-opt="light" onclick="LiquidacionesApp.setTheme('light')">
+                <div class="theme-swatch-preview swatch-light">
+                  <div class="swatch-bar-top" style="background:#005B0F;"></div>
+                  <div class="swatch-bars-row">
+                    <div class="swatch-mini-bar" style="height:55%;background:#005B0F;"></div>
+                    <div class="swatch-mini-bar" style="height:85%;background:#128720;"></div>
+                    <div class="swatch-mini-bar" style="height:68%;background:#d97706;"></div>
+                    <div class="swatch-mini-bar" style="height:95%;background:#16a34a;"></div>
+                  </div>
+                </div>
+                <div class="theme-option-label">
+                  <span><i class="fa fa-sun" style="margin-right:4px;"></i>Fondo Blanco</span>
+                  <span class="theme-check-dot"><i class="fa fa-check"></i></span>
+                </div>
+              </button>
+            </div>
+            <div class="settings-popover-foot">
+              <i class="fa fa-check-circle" style="color:var(--tx-brand);"></i>
+              <span>Tu preferencia se guarda automáticamente.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="user-badge">
+          <span class="user-dot"></span>
+          <span>Control & Liquidaciones</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- BANNER DE ESTADO EN LÍNEA -->
+  <div id="liveSyncBanner" style="display:none;padding:8px 28px;font-size:0.76rem;justify-content:space-between;align-items:center;">
+    <div id="liveSyncBadge"></div>
+    <button class="btn btn-light btn-sm sync-sp-btn" style="padding:3px 10px;font-size:0.71rem;" onclick="LiquidacionesApp.sincronizarConSharePoint()">
+      <i class="fa fa-sync-alt"></i> Forzar Barrido Ahora
+    </button>
+  </div>
+
+  <!-- ==================== PESTAÑAS DE NAVEGACIÓN ==================== -->
+  <nav class="winet-nav-tabs">
+    <div class="tabs-container">
+      <button class="tab-btn active" data-target="tab-bi-gerencial">
+        <i class="fa fa-chart-line"></i> Dashboard BI Gerencial
+      </button>
+      <button class="tab-btn" data-target="tab-visor-contratista">
+        <i class="fa fa-hard-hat"></i> Seguimiento por contratista
+      </button>
+      <button class="tab-btn" data-target="tab-seguimiento-liquidador">
+        <i class="fa fa-user-check"></i> Seguimiento por liquidador
+      </button>
+      <button class="tab-btn" data-target="tab-barrido">
+        <i class="fa fa-layer-group"></i> Matriz Consolidada (13 Contratas)
+      </button>
+      <button class="tab-btn" data-target="tab-carga">
+        <i class="fa fa-cloud-download-alt"></i> Conexión & Carga SharePoint
+      </button>
+      <button class="tab-btn" data-target="tab-criterios">
+        <i class="fa fa-clipboard-check"></i> Criterios Técnicos
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== CONTENEDOR PRINCIPAL ==================== -->
+  <main class="winet-main">
+
+    <!-- ==================== TAB 1: DASHBOARD BI GERENCIAL ==================== -->
+    <section id="tab-bi-gerencial" class="tab-content active">
+
+      <!-- EXECUTIVE HERO TITLE BAR (STYLE REFERENCE) -->
+      <div class="exec-hero-bar">
+        <div class="exec-hero-left">
+          <h1 class="exec-hero-title">Seguimiento Consolidado de Liquidaciones Verticales FTTH 2026</h1>
+          <div class="exec-hero-meta">
+            <span class="exec-active-pill"><span class="user-dot" style="width:6px;height:6px;"></span> Activo</span>
+            <span>Indicadores gerenciales consolidados de las 13 contratistas vinculadas a SharePoint</span>
+            <span id="biFilterCount" style="font-size:0.74rem;font-weight:600;color:var(--tx-brand);background:var(--surface-green-tint);border:1px solid var(--border-green);padding:2px 10px;border-radius:var(--radius-pill);">
+              0 predios filtrados
+            </span>
+          </div>
+        </div>
+        <div class="exec-hero-right">
+          <i class="fa fa-network-wired"></i>
+          <span>Proyectos Verticales &bull; WINET</span>
+        </div>
+      </div>
+
+      <!-- SLICERS INTERACTIVOS (GLASS TOOLBAR) -->
+      <div class="bi-slicers-bar" style="grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));">
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-hard-hat"></i> Contrata</label>
+          <select id="biSlicerContrata" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-project-diagram"></i> Fase</label>
+          <select id="biSlicerFase" class="form-control">
+            <option value="">-- Todas las Fases --</option>
+            <option value="CARGA FICHA">CARGA FICHA</option>
+            <option value="REVISION FICHA">REVISION FICHA</option>
+            <option value="FIRMA DE FICHA">FIRMA DE FICHA</option>
+            <option value="ACTA Y RESUMEN">ACTA Y RESUMEN</option>
+            <option value="CONTROL">CONTROL</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-flag"></i> Status</label>
+          <select id="biSlicerStatus" class="form-control">
+            <option value="">-- Todos los Status --</option>
+            <option value="PENDIENTE ENTREGABLES">PENDIENTE ENTREGABLES</option>
+            <option value="ENTREGABLES CARGADOS">ENTREGABLES CARGADOS</option>
+            <option value="FICHA OBSERVADA">FICHA OBSERVADA</option>
+            <option value="FICHA SUBSANADA">FICHA SUBSANADA</option>
+            <option value="FIRMA DEL SUPERVISOR">FIRMA DEL SUPERVISOR</option>
+            <option value="FICHA INDIVIDUAL PENDIENTE">FICHA INDIVIDUAL PENDIENTE</option>
+            <option value="FICHA INDIVIDUAL FIRMADA">FICHA INDIVIDUAL FIRMADA</option>
+            <option value="CREACION ACTA GIS">CREACION ACTA GIS</option>
+            <option value="CREACION FICHA RESUMEN">CREACION FICHA RESUMEN</option>
+            <option value="REVISION FICHA RESUMEN">REVISION FICHA RESUMEN</option>
+            <option value="FICHA RESUMEN OBSERVADA">FICHA RESUMEN OBSERVADA</option>
+            <option value="FICHA RESUMEN SUBSANADA">FICHA RESUMEN SUBSANADA</option>
+            <option value="SOLICITUD DE RQ">SOLICITUD DE RQ</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-user-tag"></i> Responsable</label>
+          <select id="biSlicerResponsable" class="form-control">
+            <option value="">-- Todos los Responsables --</option>
+            <option value="CONTRATA">CONTRATA</option>
+            <option value="LIQUIDADOR">LIQUIDADOR</option>
+            <option value="SUPERVISOR">SUPERVISOR</option>
+            <option value="JEFATURA">JEFATURA</option>
+            <option value="CONTROL">CONTROL</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-user-check"></i> Liquidador</label>
+          <select id="biSlicerLiquidador" class="form-control">
+            <option value="">-- Todos los Liquidadores --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-user-tie"></i> Supervisor</label>
+          <select id="biSlicerSupervisor" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-calendar-alt"></i> Mes (Col. L)</label>
+          <select id="biSlicerMes" class="form-control">
+            <option value="">-- Todos los Meses --</option>
+            <option value="enero">Enero</option>
+            <option value="febrero">Febrero</option>
+            <option value="marzo">Marzo</option>
+            <option value="abril">Abril</option>
+            <option value="mayo">Mayo</option>
+            <option value="junio">Junio</option>
+            <option value="julio">Julio</option>
+            <option value="agosto">Agosto</option>
+            <option value="septiembre">Septiembre / Setiembre</option>
+            <option value="octubre">Octubre</option>
+            <option value="noviembre">Noviembre</option>
+            <option value="diciembre">Diciembre</option>
+          </select>
+        </div>
+
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btnResetBISlicers" class="btn btn-light" style="width:100%;height:37px;">
+            <i class="fa fa-undo"></i> Restablecer
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== SIGNATURE 3-COLUMN EXECUTIVE BENTO STAGE ==================== -->
+      <div class="bento-command-grid">
+
+        <!-- COLUMNA IZQUIERDA -->
+        <div class="bento-col-left">
+          <!-- Card 1: Lado Contrata + Dot-Matrix Equalizer (Estilo Sentiment Rate) -->
+          <div class="glass-panel">
+            <div class="glass-panel-title-row">
+              <span class="glass-panel-title">Carga Lado Contrata</span>
+              <span class="glass-status-chip" id="biContrataRateChip">Moderado</span>
+            </div>
+            <div class="dot-matrix-row">
+              <div>
+                <div class="exec-big-num" id="kpiLadoContrata">0</div>
+                <div class="kpi-subtext" id="kpiLadoContrataSub" style="margin-top:8px;font-size:0.7rem;line-height:1.45;">
+                  0% de la cartera &bull; Resp: CONTRATA
+                </div>
+              </div>
+              <div class="dot-matrix-grid" id="biDotMatrix" title="Distribución de carga por contratista"></div>
+            </div>
+          </div>
+
+          <!-- Card 2: Semicircular Arc Gauge — Distribución de Cartera (Estilo Sentiment Analysis) -->
+          <div class="glass-panel">
+            <div class="glass-panel-title-row" style="margin-bottom:4px;">
+              <span class="glass-panel-title">Análisis de Cartera Vertical</span>
+            </div>
+
+            <div class="arc-gauge-wrap">
+              <svg class="arc-gauge-svg" viewBox="0 0 240 130" id="biArcSvg">
+                <path id="biArcTrack" d="M 22 114 A 98 98 0 0 1 218 114" fill="none" stroke="var(--border-subtle)" stroke-width="14" stroke-linecap="round"></path>
+                <path id="biArcControl" d="M 22 114 A 98 98 0 0 1 218 114" fill="none" stroke="#22c55e" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 308"></path>
+                <path id="biArcTramite" d="M 22 114 A 98 98 0 0 1 218 114" fill="none" stroke="#d4a853" stroke-width="14" stroke-linecap="butt" stroke-dasharray="0 308"></path>
+                <path id="biArcContrata" d="M 22 114 A 98 98 0 0 1 218 114" fill="none" stroke="#fb7185" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 308"></path>
+              </svg>
+              <div class="arc-gauge-center">
+                <div class="exec-big-num" id="kpiTotalPredios">0</div>
+                <div class="arc-gauge-sub" id="kpiTotalSub">0 UUII en Seguimiento</div>
+              </div>
+            </div>
+
+            <div class="arc-breakdown-grid" id="biArcBreakdown">
+              <div class="arc-mini-box">
+                <div class="arc-mini-head"><span class="mini-accent-bar" style="background:#22c55e;"></span>Control RQ</div>
+                <div class="arc-mini-val-row"><span class="arc-mini-pct" id="arcPctControl">0%</span><span class="arc-mini-cnt" id="arcCntControl">0</span></div>
+                <div class="arc-mini-track"><div class="arc-mini-fill" id="arcBarControl" style="width:0%;background:#22c55e;"></div></div>
+              </div>
+              <div class="arc-mini-box">
+                <div class="arc-mini-head"><span class="mini-accent-bar" style="background:#d4a853;"></span>En Trámite</div>
+                <div class="arc-mini-val-row"><span class="arc-mini-pct" id="arcPctTramite">0%</span><span class="arc-mini-cnt" id="arcCntTramite">0</span></div>
+                <div class="arc-mini-track"><div class="arc-mini-fill" id="arcBarTramite" style="width:0%;background:#d4a853;"></div></div>
+              </div>
+              <div class="arc-mini-box">
+                <div class="arc-mini-head"><span class="mini-accent-bar" style="background:#fb7185;"></span>Contrata</div>
+                <div class="arc-mini-val-row"><span class="arc-mini-pct" id="arcPctContrata">0%</span><span class="arc-mini-cnt" id="arcCntContrata">0</span></div>
+                <div class="arc-mini-track"><div class="arc-mini-fill" id="arcBarContrata" style="width:0%;background:#fb7185;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Indicadores Clave 2x2 (Estilo Engagement 2x2) -->
+          <div class="glass-panel">
+            <div class="glass-panel-title-row">
+              <span class="glass-panel-title">Resumen Operativo</span>
+            </div>
+            <div class="mini-2x2-grid">
+              <div class="mini-stat-tile">
+                <i class="fa fa-coins mini-stat-icon" style="color:var(--tx-brand);"></i>
+                <span class="mini-stat-label">Valorización Obra</span>
+                <span class="mini-stat-val" id="kpiMontoTotal" style="font-size:1.02rem;">S/ 0.00</span>
+                <span class="mini-stat-sub" id="kpiMontoSub" style="color:var(--tx-brand);">13 Contratistas</span>
+              </div>
+              <div class="mini-stat-tile">
+                <i class="fa fa-map-marked-alt mini-stat-icon" style="color:var(--tx-violet);"></i>
+                <span class="mini-stat-label">Con Acta GIS</span>
+                <span class="mini-stat-val" id="kpiMiniGis">0</span>
+                <span class="mini-stat-sub" id="kpiMiniGisPct" style="color:var(--tx-violet);">0% cartera</span>
+              </div>
+              <div class="mini-stat-tile">
+                <i class="fa fa-exclamation-triangle mini-stat-icon" style="color:var(--tx-rose);"></i>
+                <span class="mini-stat-label">Observados</span>
+                <span class="mini-stat-val" id="kpiMiniObs">0</span>
+                <span class="mini-stat-sub" id="kpiMiniObsPct" style="color:var(--tx-rose);">Atención contrata</span>
+              </div>
+              <div class="mini-stat-tile">
+                <i class="fa fa-hard-hat mini-stat-icon" style="color:var(--tx-amber);"></i>
+                <span class="mini-stat-label">Contratas Activas</span>
+                <span class="mini-stat-val" id="kpiMiniContratas">0</span>
+                <span class="mini-stat-sub" id="kpiMiniContratasSub" style="color:var(--tx-amber);">SharePoint Live</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA CENTRAL (HERO PANEL: 5 METRIC PILLS + STACKED BAR CHART) -->
+        <div class="bento-col-center">
+          <div class="glass-panel hero-center-panel">
+            <!-- 5 Macro-Fases Top Strip -->
+            <div class="hero-5-metrics">
+              <div class="hero-metric-pill" onclick="LiquidacionesApp.quickFilterBIPhase('CONTROL')" id="heroPillControl" title="Filtrar por Fase CONTROL">
+                <div class="hero-metric-top"><span class="mini-accent-bar" style="background:#22c55e;"></span>Control (RQ)</div>
+                <div class="hero-metric-num" id="flowCountControl">0</div>
+              </div>
+              <div class="hero-metric-pill" onclick="LiquidacionesApp.quickFilterBIPhase('ACTA Y RESUMEN')" id="heroPillActa" title="Filtrar por Fase ACTA Y RESUMEN">
+                <div class="hero-metric-top"><span class="mini-accent-bar" style="background:#a78bfa;"></span>Acta / FR</div>
+                <div class="hero-metric-num" id="flowCountActa">0</div>
+              </div>
+              <div class="hero-metric-pill" onclick="LiquidacionesApp.quickFilterBIPhase('FIRMA DE FICHA')" id="heroPillFirma" title="Filtrar por Fase FIRMA DE FICHA">
+                <div class="hero-metric-top"><span class="mini-accent-bar" style="background:#d4a853;"></span>Firma Ficha</div>
+                <div class="hero-metric-num" id="flowCountFirma">0</div>
+              </div>
+              <div class="hero-metric-pill" onclick="LiquidacionesApp.quickFilterBIPhase('REVISION FICHA')" id="heroPillRevision" title="Filtrar por Fase REVISION FICHA">
+                <div class="hero-metric-top"><span class="mini-accent-bar" style="background:#38bdf8;"></span>Revisión</div>
+                <div class="hero-metric-num" id="flowCountRevision">0</div>
+              </div>
+              <div class="hero-metric-pill" onclick="LiquidacionesApp.quickFilterBIPhase('CARGA FICHA')" id="heroPillCarga" title="Filtrar por Fase CARGA FICHA">
+                <div class="hero-metric-top"><span class="mini-accent-bar" style="background:#94a3b8;"></span>Carga Ficha</div>
+                <div class="hero-metric-num" id="flowCountCarga">0</div>
+              </div>
+            </div>
+
+            <!-- Hero Monthly Stacked Bar Chart (Reference Centerpiece) -->
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:0 2px;">
+              <span style="font-size:0.75rem;color:var(--winet-text-muted);font-weight:500;">
+                Evolución Mensual de Predios por Macro-Fase (Ene &ndash; Nov 2026)
+              </span>
+              <span style="font-size:0.69rem;color:var(--tx-brand);opacity:0.9;">
+                <i class="fa fa-mouse-pointer"></i> Clic en una fase superior para filtrar
+              </span>
+            </div>
+            <div class="hero-chart-canvas-wrap">
+              <canvas id="biHeroStackedChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA -->
+        <div class="bento-col-right">
+          <!-- Card 1: Detalles con líneas punteadas (Estilo "Details") -->
+          <div class="glass-panel">
+            <div class="glass-panel-title-row">
+              <span class="glass-panel-title">Detalles de Cartera</span>
+            </div>
+            <div class="details-leader-list" id="biDetailsList">
+              <div class="details-leader-row">
+                <span class="details-leader-key">Periodo Fiscal</span>
+                <span class="details-leader-dots"></span>
+                <span class="details-leader-val">2026</span>
+              </div>
+              <div class="details-leader-row">
+                <span class="details-leader-key">Fuente de Datos</span>
+                <span class="details-leader-dots"></span>
+                <span class="details-leader-val">SharePoint WINET</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Execution Rate / Avance Derivados a Control (Estilo "Execution Rate 72%") -->
+          <div class="glass-panel">
+            <div class="glass-panel-title-row" style="margin-bottom:6px;">
+              <span class="glass-panel-title">Tasa de Liquidación (Control)</span>
+            </div>
+            <div class="exec-rate-header">
+              <div class="exec-big-num" id="kpiAvanceControlPct">0%</div>
+              <span class="glass-status-chip chip-green" id="kpiExecutionChip">Fase Final RQ</span>
+            </div>
+            <!-- Barra segmentada estilo LED ticks -->
+            <div class="exec-ticks-bar" id="kpiExecutionTicks"></div>
+            <!-- Barra oculta para compatibilidad con ID existente -->
+            <div style="display:none;"><div id="kpiAvanceControlBar"></div></div>
+            <div class="kpi-subtext" id="kpiAvanceControlSub" style="margin-top:4px;font-size:0.71rem;">
+              0 de 0 proyectos en Fase Control
+            </div>
+          </div>
+
+          <!-- Card 3: Contratistas Involucradas (Estilo "Federal Entities Involved") -->
+          <div class="glass-panel" style="flex:1;display:flex;flex-direction:column;">
+            <div class="glass-panel-title-row">
+              <span class="glass-panel-title">
+                <span class="count-pill-badge" id="biTopContratasCount">13</span>
+                Contratistas en Cartera
+              </span>
+              <span style="font-size:0.67rem;color:var(--winet-text-muted);">Top avance</span>
+            </div>
+            <div class="entity-links-list" id="biTopContratasList"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ==================== VISUAL 1: FLUJO OFICIAL DE LIQUIDACIONES (PIPELINE END-TO-END) ==================== -->
+      <div class="flow-pipeline-wrapper">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <h3 style="font-size:0.95rem;font-weight:600;color:var(--tx-primary);margin:0;display:flex;align-items:center;gap:8px;">
+              <i class="fa fa-project-diagram" style="color:var(--tx-brand);"></i>
+              Flujo Oficial de Liquidaciones Verticales FTTH (Pipeline End-to-End)
+            </h3>
+            <span style="font-size:0.73rem;color:var(--winet-text-muted);">
+              Trazabilidad secuencial por etapas según el manual oficial de liquidación WINET.
+            </span>
+          </div>
+          <span style="font-size:0.72rem;background:var(--surface-subtle);border:1px solid var(--border-subtle);padding:4px 11px;border-radius:var(--radius-pill);color:var(--winet-text-secondary);font-weight:600;">
+            5 Macro-Fases &bull; 13 Estatus Estandarizados
+          </span>
+        </div>
+
+        <div class="flow-pipeline-grid">
+          <!-- ETAPA 1 -->
+          <div class="flow-stage-card" style="border-top:3px solid #94a3b8;">
+            <div class="flow-stage-header">
+              <span class="flow-stage-badge" style="background:var(--surface-subtle);color:var(--tx-secondary);">FASE 1: CARGA</span>
+              <span class="flow-stage-count" data-flow-count="CARGA">0</span>
+            </div>
+            <strong class="flow-stage-name">CARGA FICHA</strong>
+            <span class="flow-stage-desc">Entregables iniciales de obra</span>
+            <ul class="flow-stage-status-list">
+              <li class="flow-status-item">
+                <span>Pendiente Entregables</span>
+                <span class="badge badge-contrata">CONTRATA</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- ETAPA 2 -->
+          <div class="flow-stage-card" style="border-top:3px solid #38bdf8;">
+            <div class="flow-stage-header">
+              <span class="flow-stage-badge" style="background:var(--surface-sky-tint);color:var(--tx-sky);">FASE 2: REVISIÓN</span>
+              <span class="flow-stage-count" data-flow-count="REVISION">0</span>
+            </div>
+            <strong class="flow-stage-name">REVISIÓN FICHA</strong>
+            <span class="flow-stage-desc">Auditoría técnica de entregables</span>
+            <ul class="flow-stage-status-list">
+              <li class="flow-status-item">
+                <span>Entregables Cargados</span>
+                <span class="badge badge-liquidador">LIQUIDADOR</span>
+              </li>
+              <li class="flow-status-item">
+                <span>Ficha Observada</span>
+                <span class="badge badge-contrata">CONTRATA</span>
+              </li>
+              <li class="flow-status-item">
+                <span>Ficha Subsanada</span>
+                <span class="badge badge-liquidador">LIQUIDADOR</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- ETAPA 3 -->
+          <div class="flow-stage-card" style="border-top:3px solid #d4a853;">
+            <div class="flow-stage-header">
+              <span class="flow-stage-badge" style="background:var(--accent-gold-bg);color:var(--tx-amber);">FASE 3: FIRMA</span>
+              <span class="flow-stage-count" data-flow-count="FIRMA">0</span>
+            </div>
+            <strong class="flow-stage-name">FIRMA DE FICHA</strong>
+            <span class="flow-stage-desc">Visación supervisor y jefatura</span>
+            <ul class="flow-stage-status-list">
+              <li class="flow-status-item">
+                <span>Firma Supervisor</span>
+                <span class="badge badge-supervisor">SUPERVISOR</span>
+              </li>
+              <li class="flow-status-item">
+                <span>Ficha Indiv. Pendiente</span>
+                <span class="badge badge-jefatura">JEFATURA</span>
+              </li>
+              <li class="flow-status-item">
+                <span>Ficha Indiv. Firmada</span>
+                <span class="badge badge-liquidador">LIQUIDADOR</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- ETAPA 4 -->
+          <div class="flow-stage-card" style="border-top:3px solid #a78bfa;">
+            <div class="flow-stage-header">
+              <span class="flow-stage-badge" style="background:var(--status-auditoria-bg);color:var(--tx-violet);">FASE 4: ACTA / FR</span>
+              <span class="flow-stage-count" data-flow-count="ACTA">0</span>
+            </div>
+            <strong class="flow-stage-name">ACTA Y RESUMEN</strong>
+            <span class="flow-stage-desc">Generación Acta GIS & Ficha Resumen</span>
+            <ul class="flow-stage-status-list">
+              <li class="flow-status-item">
+                <span>Creación Acta GIS</span>
+                <span class="badge badge-liquidador">LIQUIDADOR</span>
+              </li>
+              <li class="flow-status-item">
+                <span>Creación Ficha Resumen</span>
+                <span class="badge badge-contrata">CONTRATA</span>
+              </li>
+              <li class="flow-status-item">
+                <span>Revisión / Subsanación FR</span>
+                <span class="badge badge-liquidador">LIQUIDADOR</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- ETAPA 5 -->
+          <div class="flow-stage-card" style="border-top:3px solid #22c55e;background:var(--surface-green-tint);border-color:var(--border-green);">
+            <div class="flow-stage-header">
+              <span class="flow-stage-badge" style="background:var(--surface-green-strong);color:var(--tx-brand);">FASE 5: CONTROL</span>
+              <span class="flow-stage-count" data-flow-count="CONTROL" style="color:var(--tx-brand);">0</span>
+            </div>
+            <strong class="flow-stage-name" style="color:var(--tx-brand);">CONTROL (RQ)</strong>
+            <span class="flow-stage-desc" style="color:var(--tx-brand-soft);">Liquidación conforme & pago</span>
+            <ul class="flow-stage-status-list">
+              <li class="flow-status-item" style="border-color:var(--border-green);background:var(--surface-green-tint);">
+                <span style="font-weight:600;color:var(--tx-brand);">Solicitud de RQ</span>
+                <span class="badge badge-control">CONTROL</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SECCIÓN: MATRIZ OFICIAL Y AVANCE GLOBAL POR FASE ==================== -->
+      <div class="bi-split-2-1" style="display:grid;grid-template-columns: 2fr 1fr;gap:18px;margin-bottom:20px;">
+
+        <!-- MATRIZ DE STATUS -->
+        <div class="winet-card" style="padding:0;overflow:hidden;margin-bottom:0;">
+          <div class="winet-card-header">
+            <div>
+              <strong class="winet-card-title">
+                <i class="fa fa-table"></i> Matriz Oficial: FASE, STATUS Y RESPONSABLE
+              </strong>
+              <span class="winet-card-sub">
+                Distribución en tiempo real de predios según el estatus oficial de seguimiento.
+              </span>
+            </div>
+            <span class="glass-status-chip chip-green">13 Estatus Oficiales</span>
+          </div>
+
+          <div class="table-responsive" style="border:none;border-radius:0;">
+            <table class="status-matrix-table">
+              <thead>
+                <tr>
+                  <th style="width:150px;">FASE</th>
+                  <th style="width:225px;">STATUS</th>
+                  <th style="width:125px;">RESPONSABLE</th>
+                  <th style="text-align:center;width:85px;">PREDIOS</th>
+                  <th style="width:140px;">% CARTERA</th>
+                  <th style="text-align:right;width:140px;">VALORIZACIÓN (S/)</th>
+                </tr>
+              </thead>
+              <tbody id="matrixStatusTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- AVANCE GLOBAL POR FASE -->
+        <div class="winet-card" style="margin-bottom:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--winet-border-light);">
+            <strong class="winet-card-title">
+              <i class="fa fa-chart-pie"></i> Avance Global por Fase
+            </strong>
+            <span style="font-size:0.71rem;color:var(--winet-text-muted);">5 Fases</span>
+          </div>
+          <div id="phaseProgressContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+
+      </div>
+
+      <!-- ==================== VISUAL 5: DASHBOARD GENERAL POR CONTRATISTA Y POR MESES ==================== -->
+      <div class="winet-card" style="padding:0;overflow:hidden;">
+        <div class="winet-card-header">
+          <div>
+            <strong class="winet-card-title">
+              <i class="fa fa-th"></i> Seguimiento General por Contratista y por Meses (Matriz Pivot &bull; Mayor a Menor)
+            </strong>
+            <span class="winet-card-sub">
+              Orden dinámico de mayor a menor avance (clic en cualquier mes para ordenar). Las 6 contratas inactivas se agrupan en la parte inferior.
+            </span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.72rem;">
+            <div style="display:flex;align-items:center;gap:6px;background:var(--surface-inset);border:1px solid var(--winet-border);padding:4px 9px;border-radius:8px;">
+              <label for="pivotSortCriterionSelect" style="font-weight:600;color:var(--winet-text-secondary);white-space:nowrap;">
+                <i class="fa fa-sort-amount-down" style="color:var(--tx-brand);"></i> Ordenar:
+              </label>
+              <select id="pivotSortCriterionSelect" class="form-control" style="height:26px;padding:1px 6px;font-size:0.72rem;font-weight:600;width:190px;" onchange="LiquidacionesApp.setPivotSortKey(this.value)">
+                <option value="PCT_AVANCE" selected>% Avance RQ / GIS (General)</option>
+                <option value="TOTAL_CARTERA">Total Cartera de Predios</option>
+                <option value="enero">Avance Mes: Enero</option>
+                <option value="febrero">Avance Mes: Febrero</option>
+                <option value="marzo">Avance Mes: Marzo</option>
+                <option value="abril">Avance Mes: Abril</option>
+                <option value="mayo">Avance Mes: Mayo</option>
+                <option value="junio">Avance Mes: Junio</option>
+                <option value="julio">Avance Mes: Julio</option>
+                <option value="agosto">Avance Mes: Agosto</option>
+                <option value="septiembre">Avance Mes: Septiembre</option>
+                <option value="octubre">Avance Mes: Octubre</option>
+                <option value="noviembre">Avance Mes: Noviembre</option>
+                <option value="diciembre">Avance Mes: Diciembre</option>
+              </select>
+            </div>
+            <span class="cell-kpi-pill pill-high">&ge; 60% Conforme</span>
+            <span class="cell-kpi-pill pill-mid">30% - 59% Trámite</span>
+            <span class="cell-kpi-pill pill-low">&lt; 30% Inicial</span>
+            <span style="background:var(--surface-inactive-head);color:var(--tx-secondary);padding:2px 8px;border-radius:6px;font-weight:600;border:1px solid var(--border-subtle);">Inactivas (6)</span>
+          </div>
+        </div>
+
+        <div class="table-responsive" style="border:none;border-radius:0;">
+          <table class="heatmap-table" id="contratistasMesesPivotTable">
+            <thead id="contratistasMesesPivotHead">
+              <tr>
+                <th style="min-width:160px;">Contratista</th>
+                <th>Enero</th>
+                <th>Febrero</th>
+                <th>Marzo</th>
+                <th>Abril</th>
+                <th>Mayo</th>
+                <th>Junio</th>
+                <th>Julio</th>
+                <th>Agosto</th>
+                <th>Septiembre</th>
+                <th>Octubre</th>
+                <th style="background:#005B0F;color:#ffffff;min-width:110px;">Total Cartera</th>
+                <th style="background:#128720;color:#ffffff;min-width:100px;">% RQ / GIS</th>
+                <th style="min-width:130px;text-align:right;padding-right:14px;">Monto Total</th>
+              </tr>
+            </thead>
+            <tbody id="contratistasMesesPivotBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================== VISUAL: AVANCE DIARIO Y ÚLTIMOS HITOS ==================== -->
+      <div class="winet-card" style="padding:0;overflow:hidden;">
+        <div class="winet-card-header">
+          <div>
+            <strong class="winet-card-title">
+              <i class="fa fa-calendar-check"></i> Registro de Avance y Actividad Reciente de Liquidaciones
+            </strong>
+            <span class="winet-card-sub">
+              Últimos predios con movimiento de hitos registrados en la base consolidada.
+            </span>
+          </div>
+          <span style="font-size:0.72rem;color:var(--winet-text-muted);">Trazabilidad por fecha de hito</span>
+        </div>
+        <div class="table-responsive" style="border:none;border-radius:0;">
+          <table class="winet-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Proyecto / Edificio</th>
+                <th>Contrata</th>
+                <th style="text-align:center;">Fase</th>
+                <th style="text-align:center;">Status Actual</th>
+                <th style="text-align:center;">Responsable</th>
+                <th>Liquidador</th>
+                <th style="text-align:center;">Última Fecha Hito</th>
+              </tr>
+            </thead>
+            <tbody id="dailyMilestonesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ==================== VISUAL DRILL-DOWN: DETALLE DE PREDIOS ==================== -->
+      <div class="winet-card" style="padding:0;overflow:hidden;">
+        <div class="winet-card-header">
+          <strong class="winet-card-title">
+            <i class="fa fa-list"></i> Detalle Drill-Down de Predios en Seguimiento
+          </strong>
+          <span style="font-size:0.73rem;color:var(--winet-text-muted);">Haga clic en cualquier fila para abrir el modal de hitos y trazabilidad</span>
+        </div>
+        <div class="table-responsive" style="border:none;border-radius:0;">
+          <table class="winet-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Proyecto / Edificio</th>
+                <th>Contrata</th>
+                <th style="text-align:center;">Fase</th>
+                <th style="text-align:center;">Status</th>
+                <th style="text-align:center;">Responsable</th>
+                <th>Supervisor</th>
+                <th style="text-align:center;">Carga Entregables</th>
+                <th style="text-align:center;">Envío RQ</th>
+                <th style="text-align:center;">Ficha Resumen</th>
+              </tr>
+            </thead>
+            <tbody id="biTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SEGUIMIENTO POR CONTRATISTA (HOJA PREDIOS) ==================== -->
+    <section id="tab-visor-contratista" class="tab-content">
+
+      <!-- STRIP DE CONTRATISTAS + CUADRO ESTÁTICO GLOBAL -->
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <span style="font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:var(--winet-text-muted);">
+          <i class="fa fa-hard-hat" style="color:var(--tx-brand);"></i> Seleccione la Contratista a Inspeccionar:
+        </span>
+
+        <!-- RESUMEN GLOBAL (13 CONTRATAS) -->
+        <div id="staticGlobalSummaryBox" style="background:var(--surface-inset);border:1px solid var(--winet-border);border-left:3px solid #22c55e;border-radius:10px;padding:7px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="font-size:0.72rem;font-weight:700;color:var(--tx-brand);display:flex;align-items:center;gap:6px;border-right:1px solid var(--border-subtle);padding-right:10px;">
+            <i class="fa fa-globe"></i> GLOBAL (13 CONTRATAS): <span id="staticGlobalTotal" style="background:#005B0F;color:#fff;padding:1px 8px;border-radius:99px;font-size:0.72rem;">0</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.71rem;font-weight:500;color:var(--winet-text-secondary);">
+            <span title="Global en Carga Ficha"><span style="color:var(--tx-amber);">●</span> Carga: <strong id="staticGlobalCarga" style="color:var(--tx-primary);">0</strong></span>
+            <span style="color:var(--border-subtle);">|</span>
+            <span title="Global en Revisión Ficha"><span style="color:var(--tx-sky);">●</span> Revisión: <strong id="staticGlobalRevision" style="color:var(--tx-primary);">0</strong></span>
+            <span style="color:var(--border-subtle);">|</span>
+            <span title="Global en Firma Ficha"><span style="color:var(--tx-orange);">●</span> Firma: <strong id="staticGlobalFirma" style="color:var(--tx-primary);">0</strong></span>
+            <span style="color:var(--border-subtle);">|</span>
+            <span title="Global en Acta y Resumen"><span style="color:var(--tx-violet);">●</span> Acta/FR: <strong id="staticGlobalActa" style="color:var(--tx-primary);">0</strong></span>
+            <span style="color:var(--border-subtle);">|</span>
+            <span title="Global en Control (RQ)"><span style="color:var(--tx-brand);">●</span> Control (RQ): <strong id="staticGlobalControl" style="color:var(--tx-brand);">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <div class="contractor-strip-container" id="contractorStripContainer"></div>
+      </div>
+
+      <!-- ==================== VISTA COMPARATIVA: CONTRATA x LIQUIDADOR ==================== -->
+      <div class="winet-card" style="padding:0;overflow:hidden;margin-bottom:20px;">
+        <div class="winet-card-header">
+          <div>
+            <strong class="winet-card-title">
+              <i class="fa fa-table-cells"></i> Comparativa de Proyectos: Contrata vs. Liquidador
+            </strong>
+            <span class="winet-card-sub">
+              Cantidad de proyectos asignados por cruce entre cada Contratista y Liquidador. Haga clic en cualquier celda para ver esos predios en la Hoja PREDIOS.
+            </span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="compMatrixCountBadge" class="glass-status-chip chip-green">0 proyectos en matriz</span>
+            <button type="button" class="btn btn-accent btn-sm" onclick="LiquidacionesApp.exportContrataLiquidadorMatrixExcel()" title="Exportar esta matriz comparativa a Excel">
+              <i class="fa fa-file-excel"></i> Exportar Matriz
+            </button>
+          </div>
+        </div>
+
+        <div class="comp-matrix-layout">
+          <!-- MATRIZ CRUZADA CONTRATA (FILAS) x LIQUIDADOR (COLUMNAS) -->
+          <div class="comp-matrix-scroll">
+            <table class="comp-matrix-table" id="contrataLiquidadorMatrixTable">
+              <thead id="contrataLiquidadorMatrixHead"></thead>
+              <tbody id="contrataLiquidadorMatrixBody"></tbody>
+              <tfoot id="contrataLiquidadorMatrixFoot"></tfoot>
+            </table>
+          </div>
+
+          <!-- PANEL LATERAL DE FILTROS (FASE, STATUS, MES) -->
+          <aside class="comp-filter-sidebar">
+            <div class="comp-filter-sidebar-title">
+              <span><i class="fa fa-filter"></i> Filtros de Comparativa</span>
+              <span id="compMatrixActiveFiltersTag" style="font-size:0.65rem;color:var(--winet-text-muted);">Todos</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="compMatrixResponsable"><i class="fa fa-user-tag"></i> Responsable</label>
+              <select id="compMatrixResponsable" class="form-control">
+                <option value="">-- Todos los Responsables --</option>
+                <option value="LIQUIDADOR">LIQUIDADOR</option>
+                <option value="CONTRATA">CONTRATA</option>
+                <option value="SUPERVISOR">SUPERVISOR</option>
+                <option value="JEFATURA">JEFATURA</option>
+                <option value="CONTROL">CONTROL</option>
+              </select>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                <button type="button" id="compQuickRespLiq" class="btn btn-light btn-sm" style="flex:1;padding:4px 6px;font-size:0.68rem;" onclick="LiquidacionesApp.quickToggleCompResponsable('LIQUIDADOR')" title="Filtrar solo proyectos a cargo del LIQUIDADOR">
+                  Liq: <strong id="compMatrixRespLiqCount" style="color:var(--tx-sky);">0</strong>
+                </button>
+                <button type="button" id="compQuickRespContrata" class="btn btn-light btn-sm" style="flex:1;padding:4px 6px;font-size:0.68rem;" onclick="LiquidacionesApp.quickToggleCompResponsable('CONTRATA')" title="Filtrar solo proyectos a cargo de la CONTRATA">
+                  Contrata: <strong id="compMatrixRespContrataCount" style="color:var(--tx-amber);">0</strong>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="compMatrixFase"><i class="fa fa-project-diagram"></i> Fase</label>
+              <select id="compMatrixFase" class="form-control">
+                <option value="">-- Todas las Fases --</option>
+                <option value="CARGA FICHA">CARGA FICHA</option>
+                <option value="REVISION FICHA">REVISION FICHA</option>
+                <option value="FIRMA DE FICHA">FIRMA DE FICHA</option>
+                <option value="ACTA Y RESUMEN">ACTA Y RESUMEN</option>
+                <option value="CONTROL">CONTROL</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="compMatrixStatus"><i class="fa fa-flag"></i> Status</label>
+              <select id="compMatrixStatus" class="form-control">
+                <option value="">-- Todos los Status --</option>
+                <option value="PENDIENTE ENTREGABLES">PENDIENTE ENTREGABLES</option>
+                <option value="ENTREGABLES CARGADOS">ENTREGABLES CARGADOS</option>
+                <option value="FICHA OBSERVADA">FICHA OBSERVADA</option>
+                <option value="FICHA SUBSANADA">FICHA SUBSANADA</option>
+                <option value="FIRMA DEL SUPERVISOR">FIRMA DEL SUPERVISOR</option>
+                <option value="FICHA INDIVIDUAL PENDIENTE">FICHA INDIVIDUAL PENDIENTE</option>
+                <option value="FICHA INDIVIDUAL FIRMADA">FICHA INDIVIDUAL FIRMADA</option>
+                <option value="CREACION ACTA GIS">CREACION ACTA GIS</option>
+                <option value="CREACION FICHA RESUMEN">CREACION FICHA RESUMEN</option>
+                <option value="REVISION FICHA RESUMEN">REVISION FICHA RESUMEN</option>
+                <option value="FICHA RESUMEN OBSERVADA">FICHA RESUMEN OBSERVADA</option>
+                <option value="FICHA RESUMEN SUBSANADA">FICHA RESUMEN SUBSANADA</option>
+                <option value="SOLICITUD DE RQ">SOLICITUD DE RQ</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="compMatrixMes"><i class="fa fa-calendar-alt"></i> Mes (Col. L)</label>
+              <select id="compMatrixMes" class="form-control">
+                <option value="">-- Todos los Meses --</option>
+                <option value="enero">Enero</option>
+                <option value="febrero">Febrero</option>
+                <option value="marzo">Marzo</option>
+                <option value="abril">Abril</option>
+                <option value="mayo">Mayo</option>
+                <option value="junio">Junio</option>
+                <option value="julio">Julio</option>
+                <option value="agosto">Agosto</option>
+                <option value="septiembre">Septiembre / Setiembre</option>
+                <option value="octubre">Octubre</option>
+                <option value="noviembre">Noviembre</option>
+                <option value="diciembre">Diciembre</option>
+              </select>
+            </div>
+
+            <button type="button" id="btnResetCompMatrix" class="btn btn-light btn-sm" style="width:100%;margin-top:2px;" onclick="LiquidacionesApp.resetCompMatrixFilters()">
+              <i class="fa fa-undo"></i> Restablecer Filtros
+            </button>
+
+            <div style="font-size:0.68rem;color:var(--winet-text-muted);line-height:1.45;padding-top:6px;border-top:1px solid var(--border-subtle);">
+              <i class="fa fa-hand-pointer" style="color:var(--tx-brand);margin-right:4px;"></i>
+              Haz clic en cualquier número de la tabla para filtrar automáticamente la <strong>Hoja PREDIOS</strong> inferior por esa Contrata y Liquidador.
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- INDICADOR DE CONTRATISTA ACTIVA EN LAS 5 TARJETAS DE FASES -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+        <span id="phaseCardsContrataBadge" style="font-size:0.76rem;font-weight:700;color:var(--tx-brand);">
+          <i class="fa fa-filter"></i> Avance por Fases de: SLIC
+        </span>
+        <span style="font-size:0.71rem;color:var(--winet-text-muted);">
+          Haga clic en cualquier tarjeta de fase para filtrar la hoja PREDIOS
+        </span>
+      </div>
+
+      <!-- ==================== VISOR POR FASES DINÁMICO POR CONTRATISTA ==================== -->
+      <div class="phase-kpi-grid">
+        <div class="phase-card phase-card-carga" onclick="LiquidacionesApp.filterVisorByPhase('CARGA FICHA')" id="cardPhaseCarga">
+          <div class="phase-card-header">
+            <span class="phase-card-title">CARGA FICHA</span>
+            <i class="fa fa-file-upload" style="color:#d4a853;font-size:1rem;"></i>
+          </div>
+          <div class="phase-card-value" id="phaseValCarga">0</div>
+          <div class="phase-card-sub" id="phaseSubCarga">Pendiente entregables (Contrata)</div>
+        </div>
+
+        <div class="phase-card phase-card-revision" onclick="LiquidacionesApp.filterVisorByPhase('REVISION FICHA')" id="cardPhaseRevision">
+          <div class="phase-card-header">
+            <span class="phase-card-title">REVISIÓN FICHA</span>
+            <i class="fa fa-search" style="color:#38bdf8;font-size:1rem;"></i>
+          </div>
+          <div class="phase-card-value" id="phaseValRevision">0</div>
+          <div class="phase-card-sub" id="phaseSubRevision">Entregables cargados / Observados / Subsanados</div>
+        </div>
+
+        <div class="phase-card phase-card-firma" onclick="LiquidacionesApp.filterVisorByPhase('FIRMA DE FICHA')" id="cardPhaseFirma">
+          <div class="phase-card-header">
+            <span class="phase-card-title">FIRMA FICHA</span>
+            <i class="fa fa-file-signature" style="color:#fb923c;font-size:1rem;"></i>
+          </div>
+          <div class="phase-card-value" id="phaseValFirma">0</div>
+          <div class="phase-card-sub" id="phaseSubFirma">Firma Supervisor / Jefatura / Liquidador</div>
+        </div>
+
+        <div class="phase-card phase-card-acta" onclick="LiquidacionesApp.filterVisorByPhase('ACTA Y RESUMEN')" id="cardPhaseActa">
+          <div class="phase-card-header">
+            <span class="phase-card-title">ACTA Y RESUMEN</span>
+            <i class="fa fa-map-marked-alt" style="color:#a78bfa;font-size:1rem;"></i>
+          </div>
+          <div class="phase-card-value" id="phaseValActa">0</div>
+          <div class="phase-card-sub" id="phaseSubActa">Creación Acta GIS y Ficha Resumen</div>
+        </div>
+
+        <div class="phase-card phase-card-control" onclick="LiquidacionesApp.filterVisorByPhase('CONTROL')" id="cardPhaseControl">
+          <div class="phase-card-header">
+            <span class="phase-card-title">CONTROL (RQ)</span>
+            <i class="fa fa-check-circle" style="color:#4ade80;font-size:1rem;"></i>
+          </div>
+          <div class="phase-card-value" id="phaseValControl" style="color:#4ade80;">0</div>
+          <div class="phase-card-sub" id="phaseSubControl">Solicitud de RQ Conforme</div>
+        </div>
+      </div>
+
+      <!-- EMULADOR DE LIBRO EXCEL DE SHAREPOINT -->
+      <div class="excel-emulation-bar">
+        <div class="excel-book-name" id="excelBookTitle">
+          <i class="fa fa-file-excel" style="color:#4ade80;"></i> LIQUIDACION SLIC 2026.xlsx
+        </div>
+        <div class="excel-sheets-nav">
+          <button class="excel-sheet-tab active"><i class="fa fa-table"></i> PREDIOS</button>
+          <button class="excel-sheet-tab" onclick="alert('La hoja PREDIOS es el consolidado principal de liquidación en este visor.')">AVANCE MENSUAL</button>
+          <button class="excel-sheet-tab" onclick="alert('La hoja PREDIOS es el consolidado principal de liquidación en este visor.')">RESUMEN</button>
+          <button class="excel-sheet-tab" onclick="alert('La hoja PREDIOS es el consolidado principal de liquidación en este visor.')">Data_Contrata</button>
+          <button class="excel-sheet-tab" onclick="alert('La hoja PREDIOS es el consolidado principal de liquidación en este visor.')">ESTADOS</button>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="LiquidacionesApp.exportContrataExcel()">
+          <i class="fa fa-download"></i> Descargar Excel Oficial
+        </button>
+      </div>
+
+      <!-- BARRA DE FILTROS COMPLETA -->
+      <div class="excel-filter-strip">
+        <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;">
+          <input type="text" id="visorSearch" class="form-control" placeholder="Buscar ID, Proyecto, Distrito..." style="width:200px;">
+
+          <select id="visorFase" class="form-control" style="width:150px;">
+            <option value="">-- Todas las Fases --</option>
+            <option value="CARGA FICHA">CARGA FICHA</option>
+            <option value="REVISION FICHA">REVISION FICHA</option>
+            <option value="FIRMA DE FICHA">FIRMA DE FICHA</option>
+            <option value="ACTA Y RESUMEN">ACTA Y RESUMEN</option>
+            <option value="CONTROL">CONTROL</option>
+          </select>
+
+          <select id="visorStatus" class="form-control" style="width:175px;">
+            <option value="">-- Todos los Status --</option>
+            <option value="PENDIENTE ENTREGABLES">PENDIENTE ENTREGABLES</option>
+            <option value="ENTREGABLES CARGADOS">ENTREGABLES CARGADOS</option>
+            <option value="FICHA OBSERVADA">FICHA OBSERVADA</option>
+            <option value="FICHA SUBSANADA">FICHA SUBSANADA</option>
+            <option value="FIRMA DEL SUPERVISOR">FIRMA DEL SUPERVISOR</option>
+            <option value="FICHA INDIVIDUAL PENDIENTE">FICHA INDIVIDUAL PENDIENTE</option>
+            <option value="FICHA INDIVIDUAL FIRMADA">FICHA INDIVIDUAL FIRMADA</option>
+            <option value="CREACION ACTA GIS">CREACION ACTA GIS</option>
+            <option value="CREACION FICHA RESUMEN">CREACION FICHA RESUMEN</option>
+            <option value="REVISION FICHA RESUMEN">REVISION FICHA RESUMEN</option>
+            <option value="FICHA RESUMEN OBSERVADA">FICHA RESUMEN OBSERVADA</option>
+            <option value="FICHA RESUMEN SUBSANADA">FICHA RESUMEN SUBSANADA</option>
+            <option value="SOLICITUD DE RQ">SOLICITUD DE RQ</option>
+          </select>
+
+          <select id="visorResponsable" class="form-control" style="width:155px;">
+            <option value="">-- Responsable --</option>
+            <option value="CONTRATA">CONTRATA</option>
+            <option value="LIQUIDADOR">LIQUIDADOR</option>
+            <option value="SUPERVISOR">SUPERVISOR</option>
+            <option value="JEFATURA">JEFATURA</option>
+            <option value="CONTROL">CONTROL</option>
+          </select>
+
+          <select id="visorLiquidador" class="form-control" style="width:150px;">
+            <option value="">-- Liquidador --</option>
+          </select>
+
+          <select id="visorMes" class="form-control" style="width:140px;">
+            <option value="">-- Mes (Col. L) --</option>
+            <option value="enero">Enero</option>
+            <option value="febrero">Febrero</option>
+            <option value="marzo">Marzo</option>
+            <option value="abril">Abril</option>
+            <option value="mayo">Mayo</option>
+            <option value="junio">Junio</option>
+            <option value="julio">Julio</option>
+            <option value="agosto">Agosto</option>
+            <option value="septiembre">Septiembre</option>
+            <option value="octubre">Octubre</option>
+            <option value="noviembre">Noviembre</option>
+            <option value="diciembre">Diciembre</option>
+          </select>
+
+          <button id="btnResetVisorFilters" class="btn btn-light btn-sm" title="Limpiar todos los filtros">
+            <i class="fa fa-undo"></i> Limpiar
+          </button>
+        </div>
+
+        <div style="display:flex;gap:14px;font-size:0.78rem;align-items:center;color:var(--winet-text-muted);">
+          <div>Predios: <strong id="visorKpiTotal" style="color:var(--tx-primary);">0</strong></div>
+          <div>Habilitados: <strong id="visorKpiHabilitados" style="color:var(--tx-brand);">0</strong></div>
+          <div>Con RQ: <strong id="visorKpiRq" style="color:var(--tx-amber);">0</strong></div>
+          <div>Con Observación: <strong id="visorKpiObs" style="color:var(--tx-rose);">0</strong></div>
+        </div>
+      </div>
+
+      <!-- CUADRÍCULA DE 24 COLUMNAS OFICIALES (HOJA PREDIOS) -->
+      <div class="excel-table-container">
+        <table class="excel-grid-table">
+          <thead>
+            <tr>
+              <th colspan="12" class="group-header-orange"><i class="fa fa-building"></i> DATOS GENERALES DEL PREDIO (Col. A - L)</th>
+              <th colspan="4" class="group-header-gold"><i class="fa fa-user-check"></i> GESTIÓN Y CONTROL (Col. M - P)</th>
+              <th colspan="8" class="group-header-green"><i class="fa fa-tasks"></i> HITOS DE LIQUIDACIÓN Y FIRMAS (Col. Q - X)</th>
+            </tr>
+            <tr>
+              <th class="sub-th-orange">ID</th>
+              <th class="sub-th-orange">ID_ASOCIADO</th>
+              <th class="sub-th-orange" style="min-width:220px;">PROYECTO</th>
+              <th class="sub-th-orange">FECHA HABILITACIÓN</th>
+              <th class="sub-th-orange">TIPO DE TRABAJO</th>
+              <th class="sub-th-orange">CANAL</th>
+              <th class="sub-th-orange">SUPERVISOR</th>
+              <th class="sub-th-orange">COORDINADOR</th>
+              <th class="sub-th-orange">BLOQUE</th>
+              <th class="sub-th-orange">ESTADO OPERATIVO</th>
+              <th class="sub-th-orange">TIPO CONSTRUCCIÓN</th>
+              <th class="sub-th-orange">MES LIQUIDACIÓN</th>
+              <th class="sub-th-gold">FASE</th>
+              <th class="sub-th-gold">STATUS</th>
+              <th class="sub-th-gold">RESPONSABLE</th>
+              <th class="sub-th-gold">LIQUIDADOR</th>
+              <th class="sub-th-green">CARGA ENTREGABLES</th>
+              <th class="sub-th-green">FECHA OBSERVADO</th>
+              <th class="sub-th-green">FECHA SUBSANACIÓN</th>
+              <th class="sub-th-green">FIRMA LIQUIDADOR</th>
+              <th class="sub-th-green">FIRMA SUPERVISOR</th>
+              <th class="sub-th-green">ENVÍO RQ (CONTRATA)</th>
+              <th class="sub-th-green" style="min-width:130px;">NRO. FICHA RESUMEN</th>
+              <th class="sub-th-green">ACTA GIS</th>
+            </tr>
+          </thead>
+          <tbody id="excelGridBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SEGUIMIENTO POR LIQUIDADOR (AVANCES Q A AA) ==================== -->
+    <section id="tab-seguimiento-liquidador" class="tab-content">
+
+      <div class="section-header">
+        <div>
+          <h2 class="section-title"><i class="fa fa-tasks"></i> Seguimiento de Avances por Columna (Q a AA)</h2>
+          <p class="section-subtitle">Avance celda por celda según responsabilidades oficiales de Contrata, Liquidador y Supervisor.</p>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <span id="liqFilterCount" class="glass-status-chip chip-green" style="font-size:0.76rem;padding:5px 12px;">
+            0 predios asignados
+          </span>
+          <button class="btn btn-glow-cta btn-sm sync-sp-btn" onclick="LiquidacionesApp.sincronizarConSharePoint()">
+            <i class="fa fa-sync-alt"></i> Sincronizar SharePoint
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="LiquidacionesApp.exportLiquidadorExcel()">
+            <i class="fa fa-file-excel"></i> Exportar Vista Completa (Q a AA)
+          </button>
+        </div>
+      </div>
+
+      <!-- SLICERS INTERACTIVOS -->
+      <div class="bi-slicers-bar" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-user-check"></i> Liquidador</label>
+          <select id="liqSlicerLiquidador" class="form-control">
+            <option value="">-- Todos los Liquidadores --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-hard-hat"></i> Contrata</label>
+          <select id="liqSlicerContrata" class="form-control">
+            <option value="">-- Todas las Contratas --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-user-tie"></i> Supervisor</label>
+          <select id="liqSlicerSupervisor" class="form-control">
+            <option value="">-- Todos los Supervisores --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-calendar-alt"></i> Mes de Liquidación (Col. L)</label>
+          <select id="liqSlicerMes" class="form-control">
+            <option value="">-- Todos los Meses --</option>
+            <option value="enero">Enero</option>
+            <option value="febrero">Febrero</option>
+            <option value="marzo">Marzo</option>
+            <option value="abril">Abril</option>
+            <option value="mayo">Mayo</option>
+            <option value="junio">Junio</option>
+            <option value="julio">Julio</option>
+            <option value="agosto">Agosto</option>
+            <option value="septiembre">Septiembre / Setiembre</option>
+            <option value="octubre">Octubre</option>
+            <option value="noviembre">Noviembre</option>
+            <option value="diciembre">Diciembre</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="grid-column: span 2; min-width: 300px;">
+          <label class="form-label">
+            <i class="fa fa-calendar-day"></i> Filtro Fecha Diaria (Búsqueda en Columnas de Fecha SharePoint)
+          </label>
+          <div style="display:flex;gap:6px;">
+            <input type="date" id="liqSlicerFecha" class="form-control" style="flex:1;" title="Seleccione o escriba una fecha para buscar en todas las columnas de fecha del SharePoint">
+            <select id="liqSlicerFechaSelect" class="form-control" style="flex:1.25;" title="Fechas registradas en las columnas de fecha del SharePoint">
+              <option value="">-- Fechas en SharePoint --</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="fa fa-columns" style="color:#38bdf8;"></i> Columna de Fecha</label>
+          <select id="liqSlicerColumnaFecha" class="form-control" title="Filtrar en todas las columnas de fecha o en una columna específica del SharePoint">
+            <option value="">-- Todas las Cols de Fecha (D, Q a AA) --</option>
+            <option value="D">Col D: Fecha Habilitación</option>
+            <option value="Q">Col Q: Fecha Carga Entregables</option>
+            <option value="R">Col R: Fecha Observación 1</option>
+            <option value="S">Col S: Fecha Subsanación 1</option>
+            <option value="T">Col T: Fecha Firma Liquidador</option>
+            <option value="U">Col U: Fecha Firma Supervisor</option>
+            <option value="V">Col V: Fecha Envío Acta GIS</option>
+            <option value="X">Col X: Fecha Carga FR y Acta GIS</option>
+            <option value="Y">Col Y: Fecha Obs Ficha Resumen</option>
+            <option value="Z">Col Z: Fecha Sub Ficha Resumen</option>
+            <option value="AA">Col AA: Fecha Envío Control Adm</option>
+          </select>
+        </div>
+
+        <div style="display:flex;align-items:flex-end;gap:6px;">
+          <button id="btnResetLiqSlicers" class="btn btn-light" style="flex:1;height:37px;" title="Restablecer todos los filtros">
+            <i class="fa fa-undo"></i> Restablecer
+          </button>
+        </div>
+      </div>
+
+      <!-- PANEL DE BÚSQUEDA POR CADA COLUMNA DE FECHA DE SHAREPOINT -->
+      <div id="liqDateColumnBreakdown" class="winet-card" style="margin-bottom:16px;padding:14px 18px;"></div>
+
+      <!-- KPIS CONSOLIDADOS DE AVANCE POR ROLES -->
+      <div class="liq-kpi-bar">
+        <div class="liq-kpi-item">
+          <div class="liq-kpi-label"><i class="fa fa-building" style="color:var(--winet-text-muted);"></i> Cartera Total</div>
+          <div class="liq-kpi-value" id="liqKpiTotal">0</div>
+          <span style="font-size:0.7rem;color:var(--winet-text-muted);">Predios en evaluación</span>
+        </div>
+        <div class="liq-kpi-item" style="border-left:3px solid #22c55e;">
+          <div class="liq-kpi-label"><i class="fa fa-hard-hat" style="color:var(--tx-brand);"></i> Avances Contrata</div>
+          <div class="liq-kpi-value" id="liqKpiContrata" style="color:var(--tx-brand);">0</div>
+          <span style="font-size:0.7rem;color:var(--tx-brand-soft);" id="liqKpiContrataSub">Cols Q y S (2 hitos)</span>
+        </div>
+        <div class="liq-kpi-item" style="border-left:3px solid #a78bfa;">
+          <div class="liq-kpi-label"><i class="fa fa-user-check" style="color:var(--tx-violet);"></i> Avances Liquidador</div>
+          <div class="liq-kpi-value" id="liqKpiLiquidador" style="color:var(--tx-primary);">0</div>
+          <span style="font-size:0.7rem;color:var(--tx-violet);" id="liqKpiLiquidadorSub">Cols R, T, V, W, X, Y, AA (7 hitos)</span>
+        </div>
+        <div class="liq-kpi-item" style="border-left:3px solid #38bdf8;">
+          <div class="liq-kpi-label"><i class="fa fa-user-tie" style="color:var(--tx-sky);"></i> Avances Supervisor</div>
+          <div class="liq-kpi-value" id="liqKpiSupervisor" style="color:var(--tx-sky);">0</div>
+          <span style="font-size:0.7rem;color:var(--tx-sky);" id="liqKpiSupervisorSub">Cols U y Z (2 hitos)</span>
+        </div>
+        <div class="liq-kpi-item" style="border-left:3px solid #22c55e;background:var(--surface-green-tint);">
+          <div class="liq-kpi-label"><i class="fa fa-bolt" style="color:var(--tx-brand);"></i> Total Avance Global</div>
+          <div class="liq-kpi-value" id="liqKpiAvanceGlobal" style="color:var(--tx-brand);">0</div>
+          <span style="font-size:0.7rem;color:var(--tx-brand-soft);">11 Columnas Q a AA</span>
+        </div>
+      </div>
+
+      <!-- GRÁFICO: AVANCE TOTAL DIARIO POR LIQUIDADOR -->
+      <div class="winet-card" style="padding:18px 20px;border-top:2px solid #22c55e;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;border-bottom:1px solid var(--winet-border-light);padding-bottom:10px;">
+          <div>
+            <strong class="winet-card-title">
+              <i class="fa fa-chart-line"></i> Avance Total por Liquidador Diario (Comparativo)
+            </strong>
+            <span class="winet-card-sub">
+              Haga clic sobre cualquier línea del gráfico o en el nombre del liquidador para resaltarla.
+            </span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label for="liqDailyWeekSelect" style="font-size:0.72rem;font-weight:600;color:var(--tx-brand);">
+              <i class="fa fa-calendar-check"></i> Semana:
+            </label>
+            <select id="liqDailyWeekSelect" class="form-control" style="width:230px;height:32px;padding:2px 8px;font-size:0.73rem;" onchange="LiquidacionesApp.onChangeDailyWeekFilter()">
+              <option value="">-- Todas las Semanas (Usar Rango) --</option>
+            </select>
+
+            <label for="liqDailyLineRangeSelect" style="font-size:0.72rem;font-weight:600;color:var(--winet-text-muted);">
+              <i class="fa fa-calendar-week"></i> Rango:
+            </label>
+            <select id="liqDailyLineRangeSelect" class="form-control" style="width:195px;height:32px;padding:2px 8px;font-size:0.73rem;" onchange="LiquidacionesApp.onChangeDailyRangeFilter()">
+              <option value="LAST_20" selected>Últimos 20 días con actividad</option>
+              <option value="2026-12">Diciembre 2026 (01/12 - Actual)</option>
+              <option value="2026-11">Noviembre 2026</option>
+              <option value="LAST_35">Últimos 35 días con actividad</option>
+              <option value="2026-10">Octubre 2026</option>
+              <option value="2026-09">Septiembre 2026</option>
+              <option value="2026-08">Agosto 2026</option>
+              <option value="ALL">Todo el historial diario 2026</option>
+            </select>
+            <span id="badgeDailyLiqTotal" class="glass-status-chip chip-green" style="font-size:0.73rem;padding:4px 10px;">
+              0 avances en rango
+            </span>
+          </div>
+        </div>
+
+        <div id="highlightedLiqBanner" style="margin-bottom:10px;"></div>
+
+        <div style="display:flex;gap:14px;align-items:stretch;flex-wrap:wrap;">
+          <div style="position:relative;height:415px;flex:1;min-width:340px;">
+            <canvas id="chartDailyLiquidadorTotal" style="cursor:pointer;"></canvas>
+          </div>
+          <div id="liqDaySnapshotBox" style="width:285px;flex-shrink:0;background:var(--surface-inset);border:1px solid var(--winet-border);border-top:2px solid #22c55e;border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;min-height:415px;"></div>
+        </div>
+
+        <div id="liqDailyAvgCardsContainer" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--winet-border-light);"></div>
+      </div>
+
+      <!-- CONTADOR DE AVANCE DIARIO Y SCOREBOARDS POR ROL -->
+      <div class="winet-card" style="padding:18px 20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;border-bottom:1px solid var(--winet-border-light);padding-bottom:10px;">
+          <div>
+            <strong class="winet-card-title">
+              <i class="fa fa-calculator"></i> Contador de Avances por Responsabilidad (Celdas Completadas por Columna)
+            </strong>
+            <span class="winet-card-sub">
+              Suma de celdas con avance en las columnas Q hasta AA según el rol asignado.
+            </span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="liqDailyDateBadge" class="glass-status-chip chip-green">
+              Fecha: Todas / Seleccione Calendario
+            </span>
+            <button class="btn btn-light btn-sm" onclick="LiquidacionesApp.clearLiqDateFilter()" style="font-size:0.74rem;">
+              <i class="fa fa-calendar-check"></i> Ver Todo
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+          <span style="font-size:0.71rem;font-weight:600;color:var(--winet-text-muted);text-transform:uppercase;">
+            <i class="fa fa-history" style="color:#4ade80;"></i> Fechas de Mayor Actividad:
+          </span>
+          <div id="liqQuickDatesContainer" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        </div>
+
+        <div class="role-pills-bar">
+          <button class="role-pill-btn active btn-role-liquidador" id="tabScoreboardLiq" onclick="LiquidacionesApp.switchScoreboardRole('LIQUIDADOR')">
+            <i class="fa fa-user-check"></i> Avance por Liquidador (7 Columnas)
+          </button>
+          <button class="role-pill-btn btn-role-contrata" id="tabScoreboardContrata" onclick="LiquidacionesApp.switchScoreboardRole('CONTRATA')">
+            <i class="fa fa-hard-hat"></i> Avance por Contrata (2 Columnas)
+          </button>
+          <button class="role-pill-btn btn-role-supervisor" id="tabScoreboardSup" onclick="LiquidacionesApp.switchScoreboardRole('SUPERVISOR')">
+            <i class="fa fa-user-tie"></i> Avance por Supervisor (2 Columnas)
+          </button>
+          <button class="role-pill-btn" id="tabScoreboardConsolidado" onclick="LiquidacionesApp.switchScoreboardRole('CONSOLIDADO')">
+            <i class="fa fa-layer-group"></i> Matriz Consolidada de Roles
+          </button>
+        </div>
+
+        <div id="scoreboardDynamicContainer" class="table-responsive"></div>
+      </div>
+
+      <!-- AVANCES POR CADA COLUMNA (Q A AA) -->
+      <div class="winet-card" style="padding:18px 20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;border-bottom:1px solid var(--winet-border-light);padding-bottom:10px;">
+          <div>
+            <strong class="winet-card-title">
+              <i class="fa fa-chart-bar"></i> Avance Temporal por Columna (Columnas Q hasta AA)
+            </strong>
+            <span class="winet-card-sub">
+              Coloque una fecha o haga clic en cualquier barra de los gráficos para ver la lista exacta de celdas en los Excel.
+            </span>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;background:var(--surface-green-tint);border:1px solid var(--border-green);padding:4px 10px;border-radius:9px;">
+              <label for="img3FechaInput" style="font-size:0.72rem;font-weight:600;color:var(--tx-brand);white-space:nowrap;">
+                <i class="fa fa-search"></i> Buscar Fecha:
+              </label>
+              <input type="date" id="img3FechaInput" class="form-control" style="height:28px;padding:2px 8px;font-size:0.74rem;width:142px;" title="Coloque la fecha para ver la lista de celdas en los Excel con esa fecha">
+              <button type="button" class="btn btn-light btn-sm" onclick="LiquidacionesApp.clearLiqDateFilter()" style="height:28px;padding:2px 8px;font-size:0.7rem;" title="Limpiar búsqueda de fecha">
+                <i class="fa fa-times"></i>
+              </button>
+            </div>
+
+            <div class="role-pills-bar" style="margin-bottom:0;">
+              <button class="role-pill-btn active" id="filterChartRoleAll" onclick="LiquidacionesApp.filterChartCards('ALL')">
+                <i class="fa fa-th"></i> Todos (11)
+              </button>
+              <button class="role-pill-btn btn-role-liquidador" id="filterChartRoleLiq" onclick="LiquidacionesApp.filterChartCards('LIQUIDADOR')">
+                <i class="fa fa-user-check"></i> Liquidador (7)
+              </button>
+              <button class="role-pill-btn btn-role-contrata" id="filterChartRoleContrata" onclick="LiquidacionesApp.filterChartCards('CONTRATA')">
+                <i class="fa fa-hard-hat"></i> Contrata (2)
+              </button>
+              <button class="role-pill-btn btn-role-supervisor" id="filterChartRoleSup" onclick="LiquidacionesApp.filterChartCards('SUPERVISOR')">
+                <i class="fa fa-user-tie"></i> Supervisor (2)
+              </button>
+            </div>
+
+            <button type="button" class="btn btn-glow-cta btn-sm sync-sp-btn" onclick="LiquidacionesApp.sincronizarConSharePoint()">
+              <i class="fa fa-sync-alt"></i> Sincronizar
+            </button>
+          </div>
+        </div>
+
+        <div id="img3CellsListContainer" style="display:none;margin-bottom:18px;"></div>
+
+        <!-- 11 GRÁFICOS DE AVANCE POR COLUMNA -->
+        <div class="liq-charts-grid" id="liqChartsGrid">
+
+          <div class="liq-chart-card" data-role="CONTRATA">
+            <div class="liq-chart-header">
+              <div>
+                <strong class="liq-chart-title">
+                  <span class="col-letter-pill col-pill-contrata">COL Q</span>
+                  <i class="fa fa-file-upload" style="color:#4ade80;margin-right:4px;"></i> FECHA DE CARGA DE ENTREGABLES
+                </strong>
+                <span class="liq-chart-sub">Responsable: <span class="role-badge-tag contrata">CONTRATA</span> &bull; Carga inicial de entregables técnicos</span>
+              </div>
+              <span class="liq-chart-badge badge-rq" id="badgeColQ">0 hitos</span>
+            </div>
+            <div class="liq-chart-wrapper"><canvas id="chartColQ"></canvas></div>
+          </div>
+
+          <div class="liq-chart-card" data-role="LIQUIDADOR">
+            <div class="liq-chart-header">
+              <div>
+                <strong class="liq-chart-title">
+                  <span class="col-letter-pill col-pill-liquidador">COL R</span>
+                  <i class="fa fa-search" style="color:#fb7185;margin-right:4px;"></i> FECHA DE OBSERVACION1
+                </strong>
+                <span class="liq-chart-sub">Responsable: <span class="role-badge-tag liquidador">LIQUIDADOR</span> &bull; Emisión de observaciones de fichas</span>
+              </div>
+              <span class="liq-chart-badge badge-obs" id="badgeColR">0 hitos</span>
+            </div>
+            <div class="liq-chart-wrapper"><canvas id="chartColR"></canvas></div>
+          </div>
+
+          <div class="liq-chart-card" data-role="CONTRATA">
+            <div class="liq-chart-header">
+              <div>
+                <strong class="liq-chart-title">
+                  <span class="col-letter-pill col-pill-contrata">COL S</span>
+                  <i class="fa fa-tools" style="color:#4ade80;margin-right:4px;"></i> FECHA DE SUBSANACION1
+                </strong>
+                <span class="liq-chart-sub">Responsable: <span class="role-badge-tag contrata">CONTRATA</span> &bull; Levantamiento de observaciones por contrata</span>
+              </div>
+              <span class="liq-chart-badge badge-rq" id="badgeColS">0 hitos</span>
+            </div>
+            <div class="liq-chart-wrapper"><canvas id="chartColS"></canvas></div>
+          </div>
+
+          <div class="liq-chart-card" data-role="LIQUIDADOR">
+            <div class="liq-chart-header">
+              <div>
+                <strong class="liq-chart-title">
+                  <span class="col-letter-pill col-pill-liquidador">COL T</span>
+                  <i class="fa fa-signature" style="color:#818cf8;margin-right:4px;"></i> FECHA FIRMA DE LIQUIDADOR
+                </strong>
+                <span class="liq-chart-sub">Responsable: <span class="role-badge-tag liquidador">LIQUIDADOR</span> &bull; Firma técnica de liquidación</span>
+              </div>
+              <span class="liq-chart-badge badge-firma" id="badgeColT">0 hitos</span>
+            </div>
+            <div class="liq-chart-wrapper"><canvas id="chartColT"></canvas></div>
+          </div>
+
+          <div class="liq-chart-card" data-role="SUPERVISOR">
+            <div class="liq-chart-header">
+              <div>
+                <strong class="liq-chart-title">
+                  <span class="col-letter-pill col-pill-supervisor">COL U</span>
+                  <i class="fa fa-user-tie" style="color:#38bdf8;margin-right:4px;"></i> FECHA FIRMA SUPERVISOR
+                </strong>
+                <span class="liq-chart-sub">Responsable: <span class="role-badge-tag supervisor">SUPERVISOR</span> &bull; Conformidad y visado de supervisión</span>
+              </div>
+              <span class="liq-chart-badge badge-firma" id="badgeColU">0 hitos</span>
+            </div>
+            <div class="liq-chart-wrapper"><canvas id="chartColU"></canvas></div>
+          </div>
+
+          <div class="liq-chart-card" data-role="LIQUIDADOR">
+            <div class="liq-chart-header">
+              <div>
+                <strong class="liq-chart-title">
+                  <span class="col-letter-pill col-pill-liquidador">COL V</span>
+                  <i class="fa fa-paper-plane" style="color:#fbbf24;margin-right:4px;"></i> FECHA ENVIO DE ACTA GIS (A CONTRATA)
+                </strong>
+                <span class="liq-chart-sub">Responsable: <span class="role-badge-tag liquidador">LIQUIDADOR</span> &bull; Notificación de Acta GIS a la contrata</span>
+              </div>
+              <span class="liq-chart-badge badge-fr" id="badgeColV">0 hitos</span>
+            </div>
+            <div class="liq-chart-wrapper"><canvas id="chartColV"></canvas></div>
+          </div>
+
+          <div class="liq-chart-card" data-role="LIQUIDADOR">
+            <div class="liq-chart-header">
+              <div>
+                <strong class="liq-chart-title">
+                  <span class="col-letter-pill col-pill-liquidador">COL W</span>
+                  <i class="fa fa-hashtag" style="color:#2dd4bf;margin-right:4px;"></i> NRO, FICHA RESUMEN
+                </strong>
+                <span class="liq-chart-sub">Responsable: <span class="role-badge-tag liquidador">LIQUIDADOR</span> &bull; Asignación y registro de código oficial</span>
+              </div>
+              <span class="liq-chart-badge badge-firma" id="badgeColW">0 hitos</span>
+            </div>
+            <div class="liq-chart-wrapper"><canvas id="chartColW"></canvas></div>
+          </div>
+
+          <div class="liq-chart-card" data-role="LIQUIDADOR">
+            <div class="liq-chart-header">
+              <div>
+                <strong class="liq-chart-title">
+                  <span class="col-letter-pill col-pill-liquidador">COL X</span>
+                  <i class="fa fa-map-marked-alt" style="color:#a78bfa;margin-right:4px;"></i> FECHA DE CARGA FICHA RESUMEN Y ACTA GIS
+                </strong>
+                <span class="liq-chart-sub">Responsable: <span class="role-badge-tag liquidador">LIQUIDADOR</span> &bull; Publicación de Acta GIS consolidada</span>
+              </div>
+              <span class="liq-chart-badge badge-gis" id="badgeColX">0 hitos</span>
+            </div>
+            <div class="liq-chart-wrapper"><canvas id="chartColX"></canvas></div>
+          </div>
+
+          <div class="liq-chart-card" data-role="LIQUIDADOR">
+            <div class="liq-chart-header">
+              <div>
+                <strong class="liq-chart-title">
+                  <span class="col-letter-pill col-pill-liquidador">COL Y</span>
+                  <i class="fa fa-glasses" style="color:#fb923c;margin-right:4px;"></i> FECHA OBS DE FICHA RESUMEN
+                </strong>
+                <span class="liq-chart-sub">Responsable: <span class="role-badge-tag liquidador">LIQUIDADOR</span> &bull; Revisión y control de Ficha Resumen</span>
+              </div>
+              <span class="liq-chart-badge badge-fr" id="badgeColY">0 hitos</span>
+            </div>
+            <div class="liq-chart-wrapper"><canvas id="chartColY"></canvas></div>
+          </div>
+
+          <div class="liq-chart-card" data-role="SUPERVISOR">
+            <div class="liq-chart-header">
+              <div>
+                <strong class="liq-chart-title">
+                  <span class="col-letter-pill col-pill-supervisor">COL Z</span>
+                  <i class="fa fa-clipboard-check" style="color:#38bdf8;margin-right:4px;"></i> FECHA DE SUB FICHA RESUMEN
+                </strong>
+                <span class="liq-chart-sub">Responsable: <span class="role-badge-tag supervisor">SUPERVISOR</span> &bull; Subsanación / visado de ficha resumen</span>
+              </div>
+              <span class="liq-chart-badge badge-firma" id="badgeColZ">0 hitos</span>
+            </div>
+            <div class="liq-chart-wrapper"><canvas id="chartColZ"></canvas></div>
+          </div>
+
+          <div class="liq-chart-card liq-chart-full" data-role="LIQUIDADOR">
+            <div class="liq-chart-header">
+              <div>
+                <strong class="liq-chart-title">
+                  <span class="col-letter-pill col-pill-liquidador">COL AA</span>
+                  <i class="fa fa-check-double" style="color:#4ade80;margin-right:4px;"></i> FECHA DE ENVIO DE ACTA Y FR CONTROL ADM
+                </strong>
+                <span class="liq-chart-sub">Responsable: <span class="role-badge-tag liquidador">LIQUIDADOR</span> &bull; Envío final a Control Administrativo para emisión de RQ y pago</span>
+              </div>
+              <span class="liq-chart-badge badge-rq" id="badgeColAA">0 hitos</span>
+            </div>
+            <div class="liq-chart-wrapper"><canvas id="chartColAA"></canvas></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TABLA DETALLE DE PREDIOS POR LIQUIDADOR -->
+      <div class="winet-card" style="padding:0;overflow:hidden;margin-top:20px;">
+        <div class="winet-card-header">
+          <div>
+            <strong class="winet-card-title">
+              <i class="fa fa-table"></i> Detalle de Predios y Avance de Columnas (Q hasta AA)
+            </strong>
+            <span class="winet-card-sub">
+              Cada columna refleja el avance real registrado. Haga clic en cualquier fila para inspeccionar el predio.
+            </span>
+          </div>
+          <span id="liqTableCountBadge" class="glass-status-chip chip-green">0 registros</span>
+        </div>
+        <div class="table-responsive" style="border:none;border-radius:0;">
+          <table class="winet-table" style="font-size:0.74rem;">
+            <thead>
+              <tr>
+                <th style="width:65px;">ID</th>
+                <th style="min-width:180px;">PROYECTO</th>
+                <th style="min-width:110px;">CONTRATA</th>
+                <th style="min-width:100px;">SUPERVISOR</th>
+                <th style="min-width:100px;">LIQUIDADOR</th>
+                <th style="text-align:center;background:rgba(13,148,136,0.22);color:#5eead4;" title="[CAMPO] Col D: Fecha Habilitación">D: Habilitación</th>
+                <th style="text-align:center;" class="col-header-contrata" title="[CONTRATA] Col Q: Fecha Carga Entregables">Q: Entregables</th>
+                <th style="text-align:center;" class="col-header-liquidador" title="[LIQUIDADOR] Col R: Fecha Observacion1">R: Obs 1</th>
+                <th style="text-align:center;" class="col-header-contrata" title="[CONTRATA] Col S: Fecha Subsanacion1">S: Subsanación 1</th>
+                <th style="text-align:center;" class="col-header-liquidador" title="[LIQUIDADOR] Col T: Fecha Firma Liquidador">T: Firma Liq</th>
+                <th style="text-align:center;" class="col-header-supervisor" title="[SUPERVISOR] Col U: Fecha Firma Supervisor">U: Firma Sup</th>
+                <th style="text-align:center;" class="col-header-liquidador" title="[LIQUIDADOR] Col V: Fecha Envio Acta GIS">V: Envío GIS</th>
+                <th style="text-align:center;" class="col-header-liquidador" title="[LIQUIDADOR] Col W: Nro Ficha Resumen">W: Nro FR</th>
+                <th style="text-align:center;" class="col-header-liquidador" title="[LIQUIDADOR] Col X: Carga FR y Acta GIS">X: Carga FR/GIS</th>
+                <th style="text-align:center;" class="col-header-liquidador" title="[LIQUIDADOR] Col Y: Fecha Obs Ficha Resumen">Y: Obs FR</th>
+                <th style="text-align:center;" class="col-header-supervisor" title="[SUPERVISOR] Col Z: Fecha Sub Ficha Resumen">Z: Sub FR</th>
+                <th style="text-align:center;" class="col-header-liquidador" title="[LIQUIDADOR] Col AA: Envio Acta y FR Control Adm">AA: Ctrl Adm</th>
+                <th style="text-align:center;background:var(--surface-green-strong);color:var(--tx-brand);font-weight:700;">AVANCE TOTAL</th>
+              </tr>
+            </thead>
+            <tbody id="liqTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 4: MATRIZ CONSOLIDADA ==================== -->
+    <section id="tab-barrido" class="tab-content">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title"><i class="fa fa-layer-group"></i> Matriz Consolidada de Contratistas</h2>
+          <p class="section-subtitle">Consolidado comparativo de avance entre las 13 empresas contratistas.</p>
+        </div>
+      </div>
+      <div class="winet-card" style="padding:0;overflow:hidden;">
+        <div class="table-responsive" style="border:none;border-radius:0;">
+          <table class="winet-table">
+            <thead>
+              <tr>
+                <th>Contratista</th>
+                <th style="text-align:center;">Total Predios</th>
+                <th style="text-align:center;">Con Acta GIS</th>
+                <th style="text-align:center;">Solicitud RQ</th>
+                <th style="text-align:center;">Observados</th>
+                <th>Efectividad (% GIS)</th>
+                <th style="text-align:right;">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="barridoTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: CONEXIÓN SHAREPOINT ==================== -->
+    <section id="tab-carga" class="tab-content">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title"><i class="fa fa-cloud-download-alt"></i> Sincronización y Acceso en Línea a SharePoint</h2>
+          <p class="section-subtitle">Conecte directamente la carpeta de SharePoint para actualización automática en vivo.</p>
+        </div>
+      </div>
+
+      <div class="winet-card" style="border-color:var(--border-green);">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+          <div style="width:42px;height:42px;border-radius:12px;background:var(--surface-green-strong);border:1px solid var(--border-green);color:var(--tx-brand);display:flex;align-items:center;justify-content:center;font-size:1.25rem;">
+            <i class="fa fa-bolt"></i>
+          </div>
+          <div>
+            <h4 style="color:var(--tx-primary);font-size:0.98rem;font-weight:600;">¿Cómo activar la actualización 100% en línea?</h4>
+            <p style="font-size:0.78rem;color:var(--winet-text-muted);">Sincronice la carpeta una sola vez y el sistema la leerá automáticamente cada 30 segundos.</p>
+          </div>
+        </div>
+
+        <div style="font-size:0.81rem;color:var(--winet-text-secondary);line-height:1.65;margin-bottom:16px;">
+          <strong style="color:var(--tx-primary);">Enlace Oficial SharePoint 2026:</strong><br>
+          <a href="https://winetpe.sharepoint.com/sites/ContruccionyPlanificaciondeProyectosVerticales/Documentos%20compartidos/Forms/AllItems.aspx?id=%2Fsites%2FContruccionyPlanificaciondeProyectosVerticales%2FDocumentos%20compartidos%2FLIQUIDACION%20VERTICAL%2FLIQUIDACIONES%202026%2FSEGUIMIENTO%20DE%20LIQUIDACIONES%20POR%20CONTRATA&viewid=57056464%2Dd75f%2D4989%2D994d%2Dcf448e2e963b" target="_blank" rel="noopener noreferrer" style="color:var(--tx-brand);font-weight:600;text-decoration:underline;word-break:break-all;">
+            https://winetpe.sharepoint.com/sites/ContruccionyPlanificaciondeProyectosVerticales/.../SEGUIMIENTO DE LIQUIDACIONES POR CONTRATA
+          </a><br><br>
+          <strong style="color:var(--tx-brand);">Paso 1:</strong> Abra el enlace de SharePoint de arriba y presione <strong>"Sincronizar"</strong> (o <em>Agregar acceso directo a OneDrive</em>).<br>
+          <strong style="color:var(--tx-brand);">Paso 2:</strong> Presione <strong>"Conectar Carpeta Sincronizada"</strong> y elija la carpeta local sincronizada (o ejecute <code style="background:var(--surface-subtle);padding:2px 6px;border-radius:4px;color:var(--tx-brand);">Sincronizar_SharePoint.bat</code>).<br>
+          <strong style="color:var(--tx-brand);">Paso 3:</strong> ¡Listo! Cada vez que una contrata guarde un Excel en SharePoint, el dashboard se actualizará automáticamente.
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="LiquidacionesApp.vincularCarpetaSharePoint()">
+            <i class="fa fa-plug"></i> Conectar Carpeta Sincronizada (Activar Auto-Sync)
+          </button>
+          <a href="https://winetpe.sharepoint.com/sites/ContruccionyPlanificaciondeProyectosVerticales/Documentos%20compartidos/Forms/AllItems.aspx?id=%2Fsites%2FContruccionyPlanificaciondeProyectosVerticales%2FDocumentos%20compartidos%2FLIQUIDACION%20VERTICAL%2FLIQUIDACIONES%202026%2FSEGUIMIENTO%20DE%20LIQUIDACIONES%20POR%20CONTRATA&viewid=57056464%2Dd75f%2D4989%2D994d%2Dcf448e2e963b" target="_blank" rel="noopener noreferrer" class="btn btn-light">
+            <i class="fa fa-external-link-alt"></i> Abrir Carpeta en SharePoint Web
+          </a>
+        </div>
+      </div>
+
+      <div class="excel-dropzone" id="excelDropzone">
+        <i class="fa fa-cloud-upload-alt dropzone-icon"></i>
+        <h3 style="color:var(--tx-primary);font-weight:600;margin-bottom:6px;">Arrastra aquí los archivos Excel de liquidaciones</h3>
+        <p style="font-size:0.82rem;color:var(--winet-text-muted);">O haz clic para seleccionar manualmente uno o varios archivos (.xlsx)</p>
+        <input type="file" id="excelFileInput" multiple accept=".xlsx, .xls" style="display:none;">
+      </div>
+
+      <div id="uploadLogBox" class="winet-card" style="display:none;margin-top:16px;padding:14px;"></div>
+    </section>
+
+    <!-- ==================== TAB 6: CRITERIOS TÉCNICOS ==================== -->
+    <section id="tab-criterios" class="tab-content">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title"><i class="fa fa-clipboard-check"></i> Criterios Técnicos de Aprobación</h2>
+          <p class="section-subtitle">Lineamientos para el pase a Solicitud de RQ y cierre de liquidación.</p>
+        </div>
+      </div>
+
+      <div class="criterios-grid">
+        <div class="criterio-card">
+          <div class="criterio-icon"><i class="fa fa-folder-open"></i></div>
+          <h4 class="criterio-title">1. Dossier As-Built Completo</h4>
+          <p class="criterio-desc">Planos de planta externa (PEXT) y montantes internas en KMZ y DWG, reportes fotográficos de mufas y cajas NAP rotuladas según norma.</p>
+        </div>
+        <div class="criterio-card">
+          <div class="criterio-icon"><i class="fa fa-wave-square"></i></div>
+          <h4 class="criterio-title">2. Mediciones OTDR Conformes</h4>
+          <p class="criterio-desc">Pruebas reflectométricas bidireccionales en 1310/1550 nm sin eventos con atenuación mayor a 0.25 dB por empalme.</p>
+        </div>
+        <div class="criterio-card">
+          <div class="criterio-icon"><i class="fa fa-signature"></i></div>
+          <h4 class="criterio-title">3. Firmas de Supervisor & Liquidador</h4>
+          <p class="criterio-desc">Validación de metrados y firmas de conformidad antes de habilitar comercialmente.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL DE TRAZABILIDAD ==================== -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalDetailTitle">Trazabilidad de Liquidación</h3>
+        <button class="modal-close-btn" id="modalCloseBtn">&times;</button>
+      </div>
+      <div class="modal-body" id="modalDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== CHATBOT FLOTANTE "JOTA" (INFERIOR IZQUIERDO) ==================== -->
+  <div class="jota-fab-wrap" id="jotaFabWrap">
+    <button type="button" class="jota-fab-btn" id="jotaFabBtn" onclick="JotaBot.toggle()" title="Abrir chat de consultas con Jota">
+      <img src="assets/jota_doom.png" alt="Jota Bot" class="jota-fab-img">
+      <span class="jota-fab-label"><span class="jota-fab-dot"></span>Jota</span>
+    </button>
+  </div>
+
+  <aside class="jota-chat-panel" id="jotaChatPanel" aria-label="Chat de consultas Jota">
+    <div class="jota-chat-header">
+      <div class="jota-header-left">
+        <img src="assets/jota_doom.png" alt="Jota" class="jota-header-avatar">
+        <div>
+          <span class="jota-header-name">Jota <span class="jota-fab-dot"></span></span>
+          <span class="jota-header-sub" id="jotaStatusMeta">SharePoint en línea</span>
+        </div>
+      </div>
+      <div class="jota-header-actions">
+        <button type="button" class="jota-icon-btn" onclick="JotaBot.clearChat()" title="Limpiar conversación">
+          <i class="fa fa-trash-alt"></i>
+        </button>
+        <button type="button" class="jota-icon-btn" onclick="JotaBot.toggle(false)" title="Cerrar chat">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="jota-chat-messages" id="jotaChatMessages"></div>
+
+    <div class="jota-chat-input-bar">
+      <input type="text" id="jotaChatInput" class="jota-chat-input" placeholder="Consulta a Jota (ej: avance diario, EJAS, Luis P., octubre)..." autocomplete="off">
+      <button type="button" class="jota-send-btn" onclick="JotaBot.sendFromInput()" title="Enviar consulta">
+        <i class="fa fa-paper-plane"></i>
+      </button>
+    </div>
+    <div class="jota-disclaimer">
+      Solo consultas de lectura sobre datos sincronizados de SharePoint WINET.
+    </div>
+  </aside>
+
+  <!-- FOOTER -->
+  <footer class="winet-footer">
+    <strong style="color:var(--tx-primary);">WINET TELECOM</strong> &bull; Conectividad Integrada &bull; BI Gerencial de Liquidaciones Verticales 2026<br>
+    <span style="font-size:0.73rem;color:var(--winet-text-light);">Estructura fiel a los libros Excel de contratas de la biblioteca SharePoint.</span>
+  </footer>
+
+  <script src="sample_data.js"></script>
+  <script src="real_data.js"></script>
+  <script src="liquidaciones_engine.js"></script>
+  <script src="jota_chatbot.js"></script>
+</body>
+</html>
