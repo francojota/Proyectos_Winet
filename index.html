@@ -118,11 +118,16 @@
   </header>
 
   <!-- BANNER DE ESTADO EN LÍNEA -->
-  <div id="liveSyncBanner" style="display:none;padding:8px 28px;font-size:0.76rem;justify-content:space-between;align-items:center;">
-    <div id="liveSyncBadge"></div>
-    <button class="btn btn-light btn-sm sync-sp-btn" style="padding:3px 10px;font-size:0.71rem;" onclick="LiquidacionesApp.sincronizarConSharePoint()">
-      <i class="fa fa-sync-alt"></i> Forzar Barrido Ahora
-    </button>
+  <div id="liveSyncBanner" style="display:flex;padding:7px 28px;font-size:0.75rem;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+    <div id="liveSyncBadge"><span style="color:#22c55e;">●</span> <strong>AUTO-SYNC CONSTANTE ACTIVO:</strong> Verificando actualizaciones de SharePoint en vivo...</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button type="button" id="btnToggleAutoSync" class="btn btn-light btn-sm" style="padding:3px 10px;font-size:0.71rem;" onclick="LiquidacionesApp.toggleAutoLiveSync()" title="Activar o pausar la actualización automática constante">
+        <i class="fa fa-bolt" style="color:#22c55e;"></i> Auto-Sync (30s): ON
+      </button>
+      <button type="button" class="btn btn-light btn-sm sync-sp-btn" style="padding:3px 10px;font-size:0.71rem;" onclick="LiquidacionesApp.sincronizarConSharePoint()">
+        <i class="fa fa-sync-alt"></i> Forzar Barrido Ahora
+      </button>
+    </div>
   </div>
 
   <!-- ==================== PESTAÑAS DE NAVEGACIÓN ==================== -->

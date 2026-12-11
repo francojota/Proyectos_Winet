@@ -359,13 +359,19 @@ const LiquidacionesApp = {
     this.startScheduledBrowserAutoRefresh();
   },
 
+  getTodayIso() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  },
+
   getLatestAvanceDateLabel() {
+    const todayIso = this.getTodayIso();
     let maxIso = '';
     for (const p of this.predios) {
       for (const c of COLUMNAS_AVANCE) {
         if (c.isCode) continue;
         const val = String(p[c.field] || (c.legacyField ? p[c.legacyField] : '') || '').trim();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(val) && val > maxIso) maxIso = val;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(val) && val <= todayIso && val > maxIso) maxIso = val;
       }
     }
     if (!maxIso) return '';
@@ -375,27 +381,74 @@ const LiquidacionesApp = {
 
   renderScheduledSyncStatusBanner() {
     const meta = (typeof window.REAL_DATA_SYNC_META !== 'undefined') ? window.REAL_DATA_SYNC_META : null;
-    if (!meta || !meta.timestamp) return;
     const banner = document.getElementById('liveSyncBanner');
     const liveBadge = document.getElementById('liveSyncBadge');
+    const toggleBtn = document.getElementById('btnToggleAutoSync');
     if (banner) banner.style.display = 'flex';
+    const isOn = this.autoSyncEnabled !== false;
+    if (toggleBtn) {
+      toggleBtn.innerHTML = isOn
+        ? `<i class="fa fa-bolt" style="color:#22c55e;"></i> Auto-Sync (30s): ON`
+        : `<i class="fa fa-pause" style="color:#fbbf24;"></i> Auto-Sync: PAUSADO`;
+    }
     if (liveBadge) {
       const latestDate = this.getLatestAvanceDateLabel();
-      const dateNote = latestDate ? ` &bull; Última fecha registrada en Excel: <strong>${latestDate}</strong>` : '';
-      liveBadge.innerHTML = `<span style="color:#22c55e;">●</span> <strong>ACTUALIZACIÓN AUTOMÁTICA (cada 30 min):</strong> ${this.predios.length.toLocaleString('es-PE')} predios consolidados &bull; Última sincronización SharePoint: <strong>${meta.timestamp}</strong>${dateNote}`;
+      const dateNote = latestDate ? ` &bull; Avance al: <strong style="color:var(--tx-brand);">${latestDate}</strong>` : '';
+      const syncStamp = (meta && meta.timestamp) ? meta.timestamp : new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const statusDot = isOn
+        ? `<span style="color:#22c55e;">●</span> <strong>AUTO-SYNC EN VIVO (30s):</strong>`
+        : `<span style="color:#fbbf24;">●</span> <strong>AUTO-SYNC PAUSADO:</strong>`;
+      liveBadge.innerHTML = `${statusDot} ${this.predios.length.toLocaleString('es-PE')} predios (13 Contratas) &bull; Últ. sincronización: <strong>${syncStamp}</strong>${dateNote}`;
     }
   },
 
-  async checkForScheduledDataUpdate() {
+  toggleAutoLiveSync() {
+    this.autoSyncEnabled = this.autoSyncEnabled === false;
+    if (this.autoSyncEnabled) {
+      this.startScheduledBrowserAutoRefresh();
+      this.checkForScheduledDataUpdate(true);
+    } else if (this.browserAutoRefreshId) {
+      clearInterval(this.browserAutoRefreshId);
+      this.browserAutoRefreshId = null;
+    }
+    this.renderScheduledSyncStatusBanner();
+  },
+
+  async checkForScheduledDataUpdate(forceNow = false) {
+    if (this.autoSyncEnabled === false && !forceNow) return;
+    if (this._autoCheckInFlight) return;
     const now = Date.now();
-    if (this._lastAutoCheckMs && (now - this._lastAutoCheckMs) < 30000) return;
+    if (!forceNow && this._lastAutoCheckMs && (now - this._lastAutoCheckMs) < 15000) return;
     this._lastAutoCheckMs = now;
+    this._autoCheckInFlight = true;
+
     try {
+      // 1. Consultar estado del servicio local de SharePoint (Puerto 8765)
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 4000);
+        const stResp = await fetch(`http://localhost:8765/status?t=${Date.now()}`, { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (stResp.ok) {
+          const st = await stResp.json();
+          // Si han pasado > 90s desde la última sincronización y el servicio está libre, disparar sync silencioso
+          const lastIsoTime = st.isoTimestamp ? Date.parse(st.isoTimestamp) : 0;
+          if (!st.syncInProgress && (!lastIsoTime || (Date.now() - lastIsoTime) > 90000)) {
+            fetch(`http://localhost:8765/sync?t=${Date.now()}`).catch(() => {});
+          }
+        }
+      } catch (e) {
+        // Servicio local no responde; igual recargamos real_data.js por si fue actualizado por script/tarea
+      }
+
+      // 2. Recargar real_data.js sin caché y aplicar solo si cambió la marca de tiempo o el total
       const prevIso = this.lastLoadedSyncIso;
+      const prevCount = this.predios.length;
       const loaded = await this.reloadRealDataScript();
       if (loaded && typeof window.REAL_PREDIOS_DATA !== 'undefined' && Array.isArray(window.REAL_PREDIOS_DATA) && window.REAL_PREDIOS_DATA.length > 0) {
         const newIso = window.REAL_DATA_SYNC_META?.isoTimestamp || '';
-        if (!prevIso || newIso !== prevIso) {
+        const newCount = window.REAL_PREDIOS_DATA.length;
+        if (!prevIso || newIso !== prevIso || newCount !== prevCount) {
           this.lastLoadedSyncIso = newIso;
           this.predios = JSON.parse(JSON.stringify(window.REAL_PREDIOS_DATA));
           this.normalizeWorkflowData();
@@ -411,18 +464,26 @@ const LiquidacionesApp = {
       }
     } catch (e) {
       console.warn('Error en auto-refresco de navegador:', e);
+    } finally {
+      this._autoCheckInFlight = false;
     }
   },
 
   startScheduledBrowserAutoRefresh() {
+    this.autoSyncEnabled = true;
     if (this.browserAutoRefreshId) clearInterval(this.browserAutoRefreshId);
-    this.browserAutoRefreshId = setInterval(() => this.checkForScheduledDataUpdate(), 5 * 60 * 1000);
+    // Comprobar actualizaciones constantes cada 30 segundos
+    this.browserAutoRefreshId = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        this.checkForScheduledDataUpdate(false);
+      }
+    }, 30 * 1000);
     if (!this._visibilityAutoRefreshBound) {
       this._visibilityAutoRefreshBound = true;
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') this.checkForScheduledDataUpdate();
+        if (document.visibilityState === 'visible') this.checkForScheduledDataUpdate(true);
       });
-      window.addEventListener('focus', () => this.checkForScheduledDataUpdate());
+      window.addEventListener('focus', () => this.checkForScheduledDataUpdate(false));
     }
   },
 
@@ -888,7 +949,7 @@ const LiquidacionesApp = {
       let serviceSynced = false;
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 12000);
+        const timeoutId = setTimeout(() => controller.abort(), 45000);
         const resp = await fetch(`http://localhost:8765/sync?t=${Date.now()}`, { signal: controller.signal });
         clearTimeout(timeoutId);
         if (resp.ok) {
@@ -907,6 +968,7 @@ const LiquidacionesApp = {
       const loaded = await this.reloadRealDataScript();
       if (loaded && typeof window.REAL_PREDIOS_DATA !== 'undefined' && Array.isArray(window.REAL_PREDIOS_DATA) && window.REAL_PREDIOS_DATA.length > 0) {
         this.predios = JSON.parse(JSON.stringify(window.REAL_PREDIOS_DATA));
+        this.lastLoadedSyncIso = window.REAL_DATA_SYNC_META?.isoTimestamp || '';
       }
 
       // Normalizar y refrescar todas las vistas preservando la fecha y filtros seleccionados
@@ -918,10 +980,12 @@ const LiquidacionesApp = {
       this.applyBISlicers();
       this.renderContractorSheet();
       this.applyLiqSlicers();
+      this.renderScheduledSyncStatusBanner();
 
       const horaActual = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const latestDate = this.getLatestAvanceDateLabel();
       if (liveBadge) {
-        liveBadge.innerHTML = `<span style="color:#16a34a;font-weight:900;">&#10004;</span> <strong>SINCRONIZADO CON SHAREPOINT:</strong> ${this.predios.length.toLocaleString('es-PE')} predios consolidados (13 Contratas) &bull; Actualizado a las ${horaActual}${serviceSynced ? ' (Sincronización en vivo desde libros Excel)' : ''}`;
+        liveBadge.innerHTML = `<span style="color:#22c55e;font-weight:900;">&#10004;</span> <strong>SINCRONIZADO CON SHAREPOINT:</strong> ${this.predios.length.toLocaleString('es-PE')} predios (13 Contratas) &bull; Act: <strong>${horaActual}</strong>${latestDate ? ` &bull; Avance al: <strong style="color:var(--tx-brand);">${latestDate}</strong>` : ''}${serviceSynced ? ' (En vivo)' : ''}`;
       }
     } catch (err) {
       console.warn('Error sincronizando con SharePoint:', err);
@@ -3865,7 +3929,12 @@ const LiquidacionesApp = {
       weekSelEl.innerHTML = wkHtml;
     }
 
-    const allSortedDates = Object.keys(dateLiqCounts).sort((a, b) => a.localeCompare(b));
+    const todayIso = this.getTodayIso();
+    const globalFechaExplicit = (document.getElementById('liqSlicerFecha')?.value || '').trim();
+    // Excluir fechas futuras por error tipográfico en Excel (ej. 31/12/2026) salvo que el usuario la busque explícitamente
+    const allSortedDates = Object.keys(dateLiqCounts)
+      .filter(d => d <= todayIso || (globalFechaExplicit && d === globalFechaExplicit))
+      .sort((a, b) => a.localeCompare(b));
     const isGroupedByWeeks = selectedWeekVal === 'GROUP_BY_WEEKS';
     let displayIsoDates = [];
     let labels = [];
@@ -4090,9 +4159,13 @@ const LiquidacionesApp = {
     const snapshotBox = document.getElementById('liqDaySnapshotBox');
     if (snapshotBox) {
       const globalFechaVal = (document.getElementById('liqSlicerFecha')?.value || '').trim();
+      const latestValidDisplayDate = [...displayIsoDates].reverse().find(d => isGroupedByWeeks || d <= todayIso) || '';
+      const latestValidAllDate = [...allSortedDates].reverse().find(d => d <= todayIso) || '';
       const targetDayKey = (!isGroupedByWeeks && globalFechaVal && dateLiqCounts[globalFechaVal])
         ? globalFechaVal
-        : (displayIsoDates[displayIsoDates.length - 1] || allSortedDates[allSortedDates.length - 1] || '');
+        : (!isGroupedByWeeks && dateLiqCounts[todayIso]
+            ? todayIso
+            : (latestValidDisplayDate || latestValidAllDate || ''));
 
       const dayCountsObj = isGroupedByWeeks
         ? (weeksMap[targetDayKey]?.liqCounts || {})
