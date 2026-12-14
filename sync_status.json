@@ -1,8 +1,8 @@
 ﻿{
     "ok":  true,
-    "timestamp":  "11/12/2026 17:48:39",
-    "isoTimestamp":  "2026-12-11T17:48:39",
-    "totalPredios":  2668,
+    "timestamp":  "14/12/2026 16:42:47",
+    "isoTimestamp":  "2026-12-14T16:42:47",
+    "totalPredios":  2666,
     "filesLoaded":  13,
     "expectedContratas":  13,
     "missingContratas":  [
@@ -11,5 +11,5 @@
     "errors":  [
 
                ],
-    "message":  "Sincronizacion exitosa: 2668 predios consolidados de 13 contratas."
+    "message":  "Sincronizacion exitosa: 2666 predios consolidados de 13 contratas."
 }
